@@ -1,0 +1,1774 @@
+<title>Inkosmos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federant&family=Krona+One&family=DM+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<style>
+/* Layout: one printed plate. The orrery is the picture, the name is typeset under it as on a poster, then the positions table, the distance scale and the guide follow like the pages of a field guide. Single paper look by choice: ink on paper in every theme. */
+:root{
+  --paper:#ECE9E1;
+  --paper-deep:#DDD7CA;
+  --rule:#C9C3B6;
+  --ink:#1D2140;
+  --ink-soft:#5A5C72;
+  --sun:#E8DA6A;
+  --sun-deep:#E2BE58;
+  --orange:#EC9653;
+  --coral:#E7877A;
+  --sea:#8CCFCD;
+  --sea-pale:#BFE2DC;
+  --sea-deep:#5EA7AE;
+  --f-display:"Federant","Iowan Old Style",Georgia,serif;
+  --f-label:"Krona One","Arial Black",system-ui,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --f-text:"Newsreader","Iowan Old Style",Georgia,serif;
+  color-scheme:light;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-mono);font-size:14px;line-height:1.5}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:50;mix-blend-mode:multiply;background-size:512px 512px}
+.plate{max-width:1180px;margin:0 auto;padding-block:18px 64px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:18px}
+.masthead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;padding-bottom:10px;border-bottom:1.5px solid var(--ink)}
+.masthead span:last-child{color:var(--ink-soft)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+
+figure{margin:0;position:relative;display:flex;flex-direction:column;gap:12px;--stage-h:max(320px, min(calc(100vw - 32px), 74vh, 860px))}
+.stage{position:relative;height:var(--stage-h)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#map.dragging{cursor:grabbing}
+#map.over{cursor:pointer}
+.stage.engaged #map{touch-action:none}
+.hint{position:absolute;left:50%;top:50%;z-index:4;margin:0;transform:translate(-50%,-50%);padding:10px 14px;background:var(--paper);border:1.5px solid var(--ink);font:400 9.5px/1.4 var(--f-label);letter-spacing:.14em;text-transform:uppercase;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+.hint.on{opacity:1}
+.seg{position:absolute;top:10px;left:10px;z-index:2;display:flex;background:var(--paper);border:1.5px solid var(--ink)}
+.seg button,.zoom button,.card button,.controls button,.show{font:400 9.5px/1 var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:var(--paper);border:0;cursor:pointer}
+.seg button{padding:10px 12px}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"],.controls button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.zoom{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;gap:6px}
+.zoom button{min-width:34px;height:34px;padding:0 10px;border:1.5px solid var(--ink);font:500 17px/1 var(--f-mono);letter-spacing:0}
+.zoom button.reset{font:400 9.5px/1 var(--f-label);letter-spacing:.14em}
+
+.card{box-sizing:border-box;background:var(--paper);border:1.5px solid var(--ink);outline:1px solid var(--ink);outline-offset:-7px;padding:24px 24px 20px;display:flex;flex-direction:column;gap:11px}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.plateno{font:400 9.5px/1.5 var(--f-label);letter-spacing:.16em;text-transform:uppercase}
+.card .x{padding:8px 10px;border:1.5px solid var(--ink);flex:none}
+.card h2{margin:0;font:400 clamp(40px, 5.4vw, 56px)/.98 var(--f-display);color:var(--coral);letter-spacing:.02em;text-wrap:balance}
+.c-line{margin:0;font-size:12.5px;line-height:1.55;max-width:46ch}
+.card h3{margin:6px 0 0;display:flex;align-items:center;gap:10px;font:400 9px var(--f-label);letter-spacing:.2em;text-transform:uppercase}
+.card h3::after{content:"";flex:1;border-top:1px solid var(--ink)}
+.facts{margin:0;display:grid;grid-template-columns:minmax(42%,1fr) minmax(0,auto);gap:6px 14px;font-size:12px;font-variant-numeric:tabular-nums}
+.facts dt{color:var(--ink-soft)}
+.facts dd{margin:0;text-align:right}
+.c-nav{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+.c-nav button{padding:9px 10px;border:1.5px solid var(--ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:960px){
+  .card{position:absolute;z-index:3;top:12px;right:12px;width:340px;max-height:calc(var(--stage-h) - 24px);overflow:auto}
+}
+
+.controls{display:flex;flex-direction:column;gap:10px}
+.timebar,.layers{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.controls button{padding:9px 11px;border:1.5px solid var(--ink)}
+#t-speed{font:500 12px var(--f-mono);color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:0;padding:6px 8px;height:34px}
+#t-date{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums;min-width:8.5em}
+#t-range{flex:1 1 220px;min-width:0;height:30px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+#t-range::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
+#t-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:var(--sun);border:1.5px solid var(--ink)}
+#t-range::-moz-range-track{height:2px;background:var(--ink)}
+#t-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--sun);border:1.5px solid var(--ink)}
+.lab{font:400 9px var(--f-label);letter-spacing:.18em;text-transform:uppercase;margin-right:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;font-size:11.5px;color:var(--ink-soft)}
+figcaption p{margin:0;max-width:64ch}
+
+.title{display:flex;flex-direction:column;align-items:center;gap:14px;padding-block:22px 8px}
+.title h1{margin:0;font:400 clamp(56px, 13.5vw, 196px)/1 var(--f-display);color:var(--coral);text-transform:uppercase;letter-spacing:.04em}
+.strap{margin:0;width:100%;display:flex;align-items:center;gap:16px}
+.strap::before,.strap::after{content:"";flex:1;border-top:1.5px solid var(--ink)}
+.strap span{font:400 clamp(12px, 2.1vw, 20px)/1.2 var(--f-label);letter-spacing:.08em;text-transform:uppercase;color:var(--paper);-webkit-text-stroke:1px var(--ink);text-align:center}
+.stamp{margin:0;font-size:11.5px;letter-spacing:.42em;text-transform:uppercase;text-align:center;font-variant-numeric:tabular-nums}
+
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
+.sec-head h2{margin:0;font:400 11px var(--f-label);letter-spacing:.2em;text-transform:uppercase}
+.sec-head p{margin:0;font-size:11.5px;color:var(--ink-soft);max-width:64ch}
+.index,.ladder{display:flex;flex-direction:column;gap:10px;padding-top:18px}
+.ix-wrap{overflow-x:auto}
+.ix{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ix th{font:400 9px var(--f-label);letter-spacing:.16em;text-transform:uppercase;text-align:right;padding:10px;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.ix th:nth-child(-n+2),.ix td:nth-child(-n+2){text-align:left}
+.ix tr.grp th{border-top:0;padding:22px 10px 8px;color:var(--coral);text-align:left}
+.ix td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+.ix tr[data-id]{cursor:pointer}
+.ix tr[data-id]:hover td,.ix tr.on td{background:var(--paper-deep)}
+.ix td.no{font:400 20px/1 var(--f-display);color:var(--coral);width:3.4em}
+.ix td.no.code{font:500 11px/1 var(--f-mono);color:var(--ink-soft)}
+.ix td.nm button{display:inline-flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:var(--ink);font:400 23px/1.1 var(--f-display);cursor:pointer;text-align:left}
+.sw{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink);flex:none}
+.sw.band{border-radius:0;height:8px}
+@media (max-width:640px){ .ix .opt,.ix th:first-child,.ix td.no{display:none} .ix th,.ix td{padding:8px 6px} .ix th{white-space:normal} .ix td.nm button{font-size:19px;gap:8px} .sw{width:11px;height:11px} .sw.band{height:7px} }
+
+.lad-wrap{overflow-x:auto;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.lad{display:block;width:100%;min-width:900px;height:auto}
+.lad text{font-family:var(--f-mono);font-size:10.5px;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.lad .soft{fill:var(--ink-soft)}
+.lad .cap{font-family:var(--f-label);font-size:8.5px;letter-spacing:.14em}
+.lad .ln{stroke:var(--ink);stroke-width:1;fill:none}
+.lad .dash{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3;fill:none}
+.lad .band{fill:var(--paper-deep);stroke:var(--ink);stroke-width:1}
+.lad .dot{stroke:var(--ink);stroke-width:1.2}
+
+.guide{display:flex;flex-direction:column;gap:6px;padding-top:30px}
+.guide .lede{margin:6px 0 14px;font:italic 400 clamp(20px, 2.6vw, 26px)/1.35 var(--f-text);max-width:40ch;text-wrap:balance}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 40px;padding-block:26px;border-top:1px solid var(--rule)}
+.ch:first-of-type{border-top:1.5px solid var(--ink)}
+.eyebrow{margin:0 0 8px;font:500 11px var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+.ch h3{margin:0;font:400 clamp(34px, 4.4vw, 50px)/1 var(--f-display);color:var(--coral);text-wrap:balance}
+.ch .body{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.ch p{margin:0;font:400 17px/1.6 var(--f-text);max-width:62ch}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.show{padding:9px 11px;border:1.5px solid var(--ink)}
+@media (max-width:700px){ .ch{grid-template-columns:minmax(0,1fr)} }
+.notes{margin:0;padding-top:14px;border-top:1.5px solid var(--ink);font-size:11px;color:var(--ink-soft);max-width:84ch}
+</style>
+
+<div class="grain" id="grain" aria-hidden="true"></div>
+<main class="plate">
+  <header class="masthead">
+    <span>Inkosmos · a printed guide to the solar system</span>
+    <span>Viewed from the north ecliptic pole</span>
+  </header>
+
+  <figure>
+    <div class="stage" id="stage">
+      <canvas id="map" role="img" aria-label="Top-down map of the solar system"></canvas>
+      <div class="seg" id="seg" role="group" aria-label="Scale">
+        <button type="button" id="m-compact" aria-pressed="true">Compact</button>
+        <button type="button" id="m-true" aria-pressed="false">True scale</button>
+      </div>
+      <div class="zoom" id="zoom">
+        <button type="button" id="z-in" aria-label="Zoom in">+</button>
+        <button type="button" id="z-out" aria-label="Zoom out">−</button>
+        <button type="button" class="reset" id="z-reset">Reset</button>
+      </div>
+      <p class="hint" id="hint" aria-hidden="true">Click the map, then scroll to zoom<br>or pinch, or use + and −</p>
+    </div>
+    <aside class="card" id="card" hidden aria-live="polite">
+      <div class="card-top"><span class="plateno" id="c-no"></span><button type="button" class="x" id="c-close">Close</button></div>
+      <h2 id="c-name"></h2>
+      <p class="c-line" id="c-line"></p>
+      <h3 id="c-when">Tonight</h3>
+      <dl class="facts" id="c-now"></dl>
+      <h3 id="c-kind">The planet</h3>
+      <dl class="facts" id="c-const"></dl>
+      <div class="c-nav"><button type="button" id="c-prev"></button><button type="button" id="c-next"></button></div>
+    </aside>
+    <div class="controls">
+      <div class="timebar" role="group" aria-label="Time">
+        <button type="button" id="t-back" aria-pressed="false" aria-label="Play backwards">◀◀</button>
+        <button type="button" id="t-play" aria-pressed="false">Play ▶</button>
+        <label class="sr" for="t-speed">Speed</label>
+        <select id="t-speed">
+          <option value="1">1 day / s</option>
+          <option value="7">1 week / s</option>
+          <option value="30.44" selected>1 month / s</option>
+          <option value="365.25">1 year / s</option>
+          <option value="3652.5">10 years / s</option>
+        </select>
+        <input type="range" id="t-range" aria-label="Date">
+        <output id="t-date" for="t-range"></output>
+        <button type="button" id="t-now">Now</button>
+      </div>
+      <div class="layers" role="group" aria-label="Show on the map">
+        <span class="lab">Show</span>
+        <button type="button" data-layer="dwarf" aria-pressed="true">Dwarf planets</button>
+        <button type="button" data-layer="comet" aria-pressed="true">Comets</button>
+        <button type="button" data-layer="belts" aria-pressed="true">Belts and clouds</button>
+        <button type="button" data-layer="craft" aria-pressed="true">Voyagers</button>
+      </div>
+    </div>
+    <figcaption>
+      <p id="scale-note"></p>
+      <p>Select anything on the map, any label, or a row below for its close-up. Drag to move. Pinch, use + and −, or click the map and scroll to zoom, in any view, out as far as the Oort cloud.</p>
+    </figcaption>
+  </figure>
+
+  <header class="title">
+    <h1>Inkosmos</h1>
+    <p class="strap"><span id="strap">The solar system tonight</span></p>
+    <p class="stamp" id="stamp"></p>
+  </header>
+
+  <section class="index" aria-labelledby="ix-h">
+    <div class="sec-head">
+      <h2 id="ix-h">Tonight's positions</h2>
+      <p>Distances in astronomical units (AU): 1 AU is the mean distance from Earth to the Sun, 149.6 million km. Longitude is measured around the Sun from the March equinox direction (γ).</p>
+    </div>
+    <div class="ix-wrap">
+      <table class="ix">
+        <thead><tr><th scope="col">No.</th><th scope="col">Name</th><th scope="col">From the Sun</th><th scope="col" class="opt">From Earth</th><th scope="col" class="opt">Longitude</th><th scope="col">Sunlight takes</th></tr></thead>
+        <tbody id="ix-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ladder" aria-labelledby="lad-h">
+    <div class="sec-head">
+      <h2 id="lad-h">How far it all goes</h2>
+      <p>Each step along this scale is ten times farther than the one before. The lower line shows how long light takes to cover the distance.</p>
+    </div>
+    <div class="lad-wrap" id="ladder"></div>
+  </section>
+
+  <section class="guide" aria-labelledby="g-h">
+    <div class="sec-head"><h2 id="g-h">A guide to the solar system</h2></div>
+    <p class="lede">A journey outward from the Sun, through eight planets, two belts of leftovers and a cloud of comets no one has ever seen.</p>
+
+    <article class="ch">
+      <div><p class="eyebrow">At the centre · 0 AU</p><h3>The Sun</h3></div>
+      <div class="body">
+        <p>Everything in the solar system orbits the Sun, a middle-aged star 4.6 billion years old that holds 99.86% of all its mass. Every second it fuses about 600 million tonnes of hydrogen into helium. The light from that takes 8 minutes to reach Earth.</p>
+        <p>Its gravity reaches more than a light-year out, and its wind of charged particles blows a bubble, the heliosphere, around all the planets.</p>
+        <div class="btns"><button type="button" class="show" data-show="sun">Show the Sun</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">0.4 to 1.5 AU</p><h3>The rocky planets</h3></div>
+      <div class="body">
+        <p>Mercury, Venus, Earth and Mars formed close to the young Sun, where it was too warm for ice to survive, so they are built of rock and metal. They are small and dense, and have only three moons between them.</p>
+        <p>Venus is the hottest, wrapped in a crushing carbon dioxide atmosphere. Mars is a cold desert that once had rivers. Earth is the largest, and the only world known to have oceans and life.</p>
+        <div class="btns"><button type="button" class="show" data-show="earth">Show Earth</button><button type="button" class="show" data-show="mars">Show Mars</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">2.1 to 3.3 AU</p><h3>The asteroid belt</h3></div>
+      <div class="body">
+        <p>Between Mars and Jupiter lies a ring of rocky and metallic fragments left over from the solar system's birth. Jupiter's gravity kept stirring them, so they never came together into a planet.</p>
+        <p>More than a million are known, yet together they weigh only about 3% as much as our Moon, and almost half of that is in four bodies: Ceres, Vesta, Pallas and Hygiea. Jupiter also herds two swarms of Trojan asteroids that travel 60° ahead of and behind it.</p>
+        <div class="btns"><button type="button" class="show" data-show="belt">Show the asteroid belt</button><button type="button" class="show" data-show="trojans">Show the Trojans</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">5 to 30 AU</p><h3>The giant planets</h3></div>
+      <div class="body">
+        <p>Jupiter and Saturn are gas giants, made mostly of hydrogen and helium like the Sun. Uranus and Neptune are ice giants, with deep layers of water, ammonia and methane under their clouds.</p>
+        <p>All four have rings and large families of moons: Saturn has 285 known and Jupiter 101. Saturn's moon Titan has lakes of liquid methane, and Jupiter's Europa hides an ocean under its ice.</p>
+        <div class="btns"><button type="button" class="show" data-show="jupiter">Show Jupiter</button><button type="button" class="show" data-show="saturn">Show Saturn</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">30 to 50 AU and beyond</p><h3>The Kuiper belt and the dwarf planets</h3></div>
+      <div class="body">
+        <p>Beyond Neptune is a broad ring of icy bodies, the Kuiper belt, with a thinner scattered disc stretching far past it. Pluto was the first found, in 1930. When Eris turned up in 2005, slightly smaller than Pluto but heavier, astronomers had to decide what a planet is.</p>
+        <p>In 2006 they agreed that a planet must orbit the Sun, be round, and have cleared its path of other bodies. Pluto and Eris fail the last test, so they became dwarf planets, along with Ceres, Haumea and Makemake.</p>
+        <div class="btns"><button type="button" class="show" data-show="kuiper">Show the Kuiper belt</button><button type="button" class="show" data-show="pluto">Show Pluto</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">All over the map</p><h3>Comets</h3></div>
+      <div class="body">
+        <p>Comets are lumps of ice and dust a few kilometres across. Far from the Sun they are dark and inert. Within about 5 AU their ice starts to turn to gas, which puffs out a glowing coma and two tails, one of gas and one of dust. Both point away from the Sun, whichever way the comet is moving.</p>
+        <p>Comets that return within a couple of centuries mostly come from beyond Neptune; those that take thousands of years fall in from the Oort cloud. When Earth passes through the dust a comet leaves behind, we see a meteor shower.</p>
+        <div class="btns"><button type="button" class="show" data-show="halley">Show Halley's Comet</button><button type="button" class="show" data-show="encke">Show Encke's Comet</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">About 90 to 120 AU</p><h3>The edge of the Sun's wind</h3></div>
+      <div class="body">
+        <p>The Sun blows a constant wind of charged particles at about 400 km/s. Around 90 AU it suddenly slows at the termination shock, and around 120 AU it stalls against the thin gas between the stars. That boundary is the heliopause. The Sun's motion through that gas squeezes the bubble into a blunt nose and a long tail.</p>
+        <p>Voyager 1 crossed it in August 2012 and Voyager 2 in November 2018. They are the only spacecraft to have left the heliosphere, and Voyager 1 is now about one light-day from Earth.</p>
+        <div class="btns"><button type="button" class="show" data-show="helio">Show the heliopause</button><button type="button" class="show" data-show="voyager1">Show Voyager 1</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">About 1,000 to 100,000 AU</p><h3>The Oort cloud</h3></div>
+      <div class="body">
+        <p>Far beyond the planets, a huge shell of icy bodies is thought to surround the solar system. No one has seen it: we know it is there because long-period comets fall in from every direction. Its outer edge may lie a third of the way to the nearest star.</p>
+        <p>Even at 17 km/s, Voyager 1 needs a few hundred years just to reach its inner edge, and perhaps 30,000 years to pass through it.</p>
+        <div class="btns"><button type="button" class="show" data-show="oort">Show the Oort cloud</button></div>
+      </div>
+    </article>
+
+    <article class="ch">
+      <div><p class="eyebrow">Passing through</p><h3>Visitors from other stars</h3></div>
+      <div class="body">
+        <p>Some objects do not belong to the Sun at all. 1I/ʻOumuamua in 2017, 2I/Borisov in 2019 and 3I/ATLAS in 2025 all arrived from interstellar space on open, hyperbolic paths.</p>
+        <p>3I/ATLAS swung past the Sun at 1.36 AU in October 2025 and is now heading back out to the stars for good.</p>
+        <div class="btns"><button type="button" class="show" data-show="atlas">Show 3I/ATLAS</button></div>
+      </div>
+    </article>
+  </section>
+
+  <p class="notes">Positions are computed in your browser. Planets use JPL's approximate orbital elements (E. M. Standish), good to a fraction of a degree between 1800 and 2050. Dwarf planets and comets use JPL orbit solutions moved forward with Kepler's laws, so their positions drift from the truth the farther you travel in time. The Voyagers' paths run through their real planet flybys and are simplified in between. Everything is placed at its true distance from the Sun, in the direction it lies as seen from above. The dots in the belts and clouds show where such objects are, not real catalogued ones, and the heliosphere's shape is simplified. Planets are drawn far larger than life. Moon counts are as of March 2026.</p>
+</main>
+
+<script>
+(() => {
+const css = getComputedStyle(document.documentElement);
+const C = {};
+['paper','paper-deep','ink','ink-soft','sun','sun-deep','orange','coral','sea','sea-pale','sea-deep'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const AU_KM = 149597870.7, AU_LIGHT_S = 499.004784, K_GAUSS = 0.01720209895, V_EARTH = 29.7847, JD2000 = 2451545;
+const NORB = 240, CARD_W = 340;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const jdOf = d => d.getTime() / 86400000 + 2440587.5;
+const dateOf = jd => new Date((jd - 2440587.5) * 86400000);
+const utc = (y, m, d) => jdOf(new Date(Date.UTC(y, m - 1, d)));
+const $ = id => document.getElementById(id);
+
+/* ---------- the catalogue ---------- */
+// Planets: J2000 elements and rates per century: a (AU), e, I, L, long. perihelion, long. node (deg)
+const PLANETS = [
+  { id:'mercury', kind:'planet', name:'Mercury', num:'I', ord:'first', seed:11, size:.016, close:.17, base:'paper-deep', shade:'ink-soft',
+    el:[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593],
+    rt:[0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081],
+    line:'The smallest planet. One day, sunrise to sunrise, lasts two of its years.',
+    facts:[['Mean radius','2,440 km'],['Mass','0.055 Earths'],['Year','87.97 days'],['Day (one spin)','58.65 days'],['Axial tilt','0.03°'],['Known moons','0'],['Mean temperature','167 °C'],['Visited by','Mariner 10, MESSENGER, BepiColombo']] },
+  { id:'venus', kind:'planet', name:'Venus', num:'II', ord:'second', seed:23, size:.024, close:.17, base:'sun', shade:'orange',
+    el:[0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255],
+    rt:[0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418],
+    line:'The hottest planet. It spins backwards, so slowly that its day outlasts its year.',
+    facts:[['Mean radius','6,052 km'],['Mass','0.815 Earths'],['Year','224.70 days'],['Day (one spin)','243.0 days, backwards'],['Axial tilt','177.4°'],['Known moons','0'],['Mean temperature','464 °C'],['Visited by','Venera, Magellan, Akatsuki']] },
+  { id:'earth', kind:'planet', name:'Earth', num:'III', ord:'third', seed:37, size:.025, close:.17, base:'sea', shade:'sea-deep',
+    el:[1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0.0],
+    rt:[0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0.0],
+    line:'The only world known to have liquid water on its surface. Drawn from above the North Pole.',
+    facts:[['Mean radius','6,371 km'],['Mass','1 Earth (5.97 × 10²⁴ kg)'],['Year','365.26 days'],['Day (one spin)','23 h 56 min'],['Axial tilt','23.44°'],['Known moons','1, the Moon'],['Mean temperature','15 °C']] },
+  { id:'mars', kind:'planet', name:'Mars', num:'IV', ord:'fourth', seed:41, size:.019, close:.17, base:'coral', shade:'orange',
+    el:[1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891],
+    rt:[0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343],
+    line:'A cold desert of iron-rich dust, home to Olympus Mons, the tallest volcano in the solar system.',
+    facts:[['Mean radius','3,390 km'],['Mass','0.107 Earths'],['Year','686.98 days'],['Day (one spin)','24 h 37 min'],['Axial tilt','25.19°'],['Known moons','2, Phobos and Deimos'],['Mean temperature','−65 °C'],['Visited by','Viking, Curiosity, Perseverance and more']] },
+  { id:'jupiter', kind:'planet', name:'Jupiter', num:'V', ord:'fifth', seed:53, size:.052, close:.17, base:'orange', shade:'coral',
+    el:[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909],
+    rt:[-0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106],
+    line:'More than twice as massive as all the other planets combined. From above, its north pole shows eight cyclones circling a ninth.',
+    facts:[['Mean radius','69,911 km'],['Mass','317.8 Earths'],['Year','11.86 years'],['Day (one spin)','9 h 56 min'],['Axial tilt','3.13°'],['Known moons','101'],['Largest moons','Ganymede, Callisto, Io, Europa'],['Mean temperature','−110 °C'],['Visited by','Pioneer, Voyager, Galileo, Juno']] },
+  { id:'saturn', kind:'planet', name:'Saturn', num:'VI', ord:'sixth', seed:67, size:.033, close:.085, base:'sun', shade:'sun-deep', ext:2.27,
+    el:[9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448],
+    rt:[-0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794],
+    line:'From above, the rings lie open and a six-sided jet stream circles the north pole. The planet throws its shadow across the rings.',
+    facts:[['Mean radius','58,232 km'],['Mass','95.16 Earths'],['Year','29.45 years'],['Day (one spin)','10 h 34 min'],['Axial tilt','26.73°'],['Known moons','285'],['Largest moons','Titan, Rhea, Iapetus, Dione, Tethys'],['Mean temperature','−140 °C'],['Visited by','Pioneer 11, Voyager, Cassini']] },
+  { id:'uranus', kind:'planet', name:'Uranus', num:'VII', ord:'seventh', seed:79, size:.032, close:.17, base:'sea-pale', shade:'sea',
+    el:[19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503],
+    rt:[-0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589],
+    line:'Tipped over by 98°, it rolls around the Sun on its side, so each pole gets 42 years of daylight.',
+    facts:[['Mean radius','25,362 km'],['Mass','14.54 Earths'],['Year','84.01 years'],['Day (one spin)','17 h 14 min, backwards'],['Axial tilt','97.77°'],['Known moons','28'],['Largest moons','Titania, Oberon, Umbriel, Ariel, Miranda'],['Mean temperature','−195 °C'],['Visited by','Voyager 2 (1986)']] },
+  { id:'neptune', kind:'planet', name:'Neptune', num:'VIII', ord:'eighth', seed:97, size:.031, close:.17, base:'sea-deep', shade:'ink-soft',
+    el:[30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574],
+    rt:[0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.00508664],
+    line:'The windiest planet, with gusts above 2,000 km/h. One year here lasts almost 165 of ours.',
+    facts:[['Mean radius','24,622 km'],['Mass','17.15 Earths'],['Year','164.8 years'],['Day (one spin)','16 h 7 min'],['Axial tilt','28.32°'],['Known moons','16'],['Largest moons','Triton, Proteus, Nereid'],['Mean temperature','−200 °C'],['Visited by','Voyager 2 (1989)']] },
+];
+
+// Small bodies: JPL SBDB / Horizons osculating elements. q in AU, angles in degrees, tp = Julian date of perihelion.
+const DWARFS = [
+  { id:'ceres', kind:'dwarf', name:'Ceres', seed:101, size:.010, close:.15, base:'paper-deep', shade:'ink-soft',
+    e:.07969229514816586, q:2.545159361382861, i:10.58802780183462, om:80.24862682043221, w:73.29421453021587, tp:2461599.841466614,
+    line:'The largest body in the asteroid belt and the only dwarf planet among the inner planets. Dawn found bright salt deposits in its Occator crater.',
+    facts:[['Mean radius','470 km'],['Mass','0.00016 Earths'],['Year','4.60 years'],['Day (one spin)','9 h 4 min'],['Known moons','0'],['Discovered','1801, by Giuseppe Piazzi'],['Visited by','Dawn (2015–18)']] },
+  { id:'pluto', kind:'dwarf', name:'Pluto', seed:103, size:.011, close:.15, base:'sun-deep', shade:'orange',
+    e:.2518378778576892, q:29.61871297351516, i:17.14771140999114, om:110.2923840543057, w:113.7090015158565, tp:2447812.094159956,
+    line:'Counted as a planet until 2006. New Horizons flew past in 2015 and found a heart-shaped plain of nitrogen ice, Sputnik Planitia.',
+    facts:[['Mean radius','1,188 km'],['Mass','0.0022 Earths'],['Year','248 years'],['Day (one spin)','6.39 days, backwards'],['Known moons','5'],['Largest moons','Charon, Nix, Hydra'],['Discovered','1930, by Clyde Tombaugh'],['Visited by','New Horizons (2015)']] },
+  { id:'haumea', kind:'dwarf', name:'Haumea', seed:107, size:.010, close:.1, base:'paper', shade:'ink-soft', squash:.55, ring:true, ext:2.1,
+    e:.1944430148898797, q:34.68751758088936, i:28.20847393040364, om:121.7860561329425, w:240.6905472508661, tp:2500416.599615283,
+    line:'It spins once every 3.9 hours, so fast that it has stretched into an egg shape. It is the only dwarf planet known to have a ring.',
+    facts:[['Size','about 2,100 × 1,000 km'],['Mass','0.0007 Earths'],['Year','284 years'],['Day (one spin)','3 h 55 min'],['Known moons','2, Hiʻiaka and Namaka'],['Ring','found in 2017'],['Discovered','2004–05']] },
+  { id:'makemake', kind:'dwarf', name:'Makemake', seed:109, size:.010, close:.15, base:'orange', shade:'coral',
+    e:.1588889953992523, q:38.33021338173601, i:29.02785603743067, om:79.2948338209406, w:297.0922733397207, tp:2408158.694098616,
+    line:'A reddish world coated in methane ice, found just after Easter 2005 and named after the creator god of Rapa Nui.',
+    facts:[['Mean radius','about 715 km'],['Mass','0.0005 Earths'],['Year','307 years'],['Day (one spin)','22 h 50 min'],['Known moons','1, MK 2'],['Discovered','2005']] },
+  { id:'eris', kind:'dwarf', name:'Eris', seed:113, size:.011, close:.15, base:'paper', shade:'ink-soft',
+    e:.4382385347971672, q:38.16267353549761, i:43.9258279471791, om:36.00477044417249, w:150.7949235840312, tp:2545407.716847013,
+    line:'Slightly smaller than Pluto but 27% heavier. Its discovery in 2005 pushed astronomers to define what a planet is.',
+    facts:[['Mean radius','1,163 km'],['Mass','0.0027 Earths'],['Year','559 years'],['Day (one spin)','about 15.8 days'],['Known moons','1, Dysnomia'],['Discovered','2005']] },
+  { id:'sedna', kind:'dwarf', candidate:true, name:'Sedna', seed:127, size:.009, close:.15, base:'coral', shade:'orange',
+    e:.8598824585187618, q:76.18464364627253, i:11.92527582847476, om:144.5061662673739, w:311.0987725939751, tp:2479264.750687138,
+    line:'One of the reddest objects known. It never comes closer than 76 AU and swings far out toward the Oort cloud.',
+    facts:[['Mean radius','about 500 km'],['Year','about 11,400 years'],['Day (one spin)','10 h 16 min'],['Closest to the Sun','76 AU, in 2076'],['Farthest from the Sun','about 940 AU'],['Discovered','2003']] },
+];
+const COMETS = [
+  { id:'halley', kind:'comet', name:'Halley', title:"Halley's Comet", code:'1P', plate:'Periodic comet · 1P', seed:131, close:.06,
+    e:.9680433900614274, q:85381173.38020992/AU_KM, i:162.1990733110735, om:59.20431403133456, w:112.1055664446773, tp:2474037.350407083,
+    line:'The most famous comet, back every 75 to 76 years. Its dust gives Earth two meteor showers: the Eta Aquariids in May and the Orionids in October.',
+    facts:[['Nucleus','15 × 8 km'],['Orbit','about 76 years'],['Last at perihelion','9 Feb 1986'],['Next at perihelion','28 Jul 2061'],['Visited by','Giotto, Vega 1 and 2 (1986)']] },
+  { id:'encke', kind:'comet', name:'Encke', title:"Encke's Comet", code:'2P', plate:'Periodic comet · 2P', seed:137, close:.06,
+    e:.8473309835875754, q:50651314.33585557/AU_KM, i:11.3478216849949, om:334.0194868888615, w:187.2888378968951, tp:2461446.727137211,
+    line:'It has the shortest orbit of any well-known comet, 3.3 years, and its debris makes the Taurid meteors every autumn.',
+    facts:[['Nucleus','4.8 km'],['Orbit','3.30 years'],['Last at perihelion','22 Oct 2023'],['Next at perihelion','10 Feb 2027'],['Discovered','1786'],['Named after','Johann Encke, who worked out its orbit in 1819']] },
+  { id:'cg', kind:'comet', name:'67P', title:'Churyumov–Gerasimenko', code:'67P', plate:'Periodic comet · 67P', seed:139, close:.06,
+    e:.6494403089887255, q:181398919.0962803/AU_KM, i:3.865880349195915, om:36.28323304252198, w:22.2413324234487, tp:2461871.079706443,
+    line:'The rubber-duck-shaped comet that Rosetta orbited for two years. Its lander, Philae, touched down on 12 November 2014.',
+    facts:[['Nucleus','about 4 km long'],['Orbit','6.4 years'],['Last at perihelion','2 Nov 2021'],['Next at perihelion','Apr 2028'],['Visited by','Rosetta and Philae (2014–16)']] },
+  { id:'swift', kind:'comet', name:'Swift–Tuttle', code:'109P', plate:'Periodic comet · 109P', seed:149, close:.06,
+    e:.9634047968699339, q:143270700.2592745/AU_KM, i:112.829979803456, om:139.9093661702177, w:153.2332498095898, tp:2448973.092842127,
+    line:'The parent of the Perseids, the August meteor shower. At 26 km across, it is the largest object that regularly passes close to Earth.',
+    facts:[['Nucleus','26 km'],['Orbit','about 133 years'],['Last at perihelion','Dec 1992'],['Next at perihelion','Jul 2126'],['Discovered','1862']] },
+  { id:'halebopp', kind:'comet', name:'Hale–Bopp', code:'C/1995 O1', plate:'Long-period comet · C/1995 O1', seed:151, close:.06,
+    e:.9949810027633206, q:.890537663547794, i:89.28759424740302, om:282.7334213961641, w:130.4146670659176, tp:2450537.134907144,
+    line:'The Great Comet of 1997, visible to the naked eye for a record 18 months. Its nucleus, about 60 km across, is several times larger than most.',
+    facts:[['Nucleus','about 60 km'],['Orbit','about 2,400 years'],['Last at perihelion','1 Apr 1997'],['Orbit tilt','89°, nearly upright to the planets'],['Discovered','1995, by Alan Hale and Thomas Bopp']] },
+  { id:'atlas', kind:'comet', name:'3I/ATLAS', code:'3I', plate:'Interstellar comet · 3I', seed:157, close:.06,
+    e:6.123467394525528, q:1.351998619400212, i:175.2403121571192, om:323.0251782090054, w:128.7969426041922, tp:2460977.941795881,
+    line:'Only the third object ever seen arriving from another star, found on 1 July 2025. Its open, hyperbolic path means it will never come back.',
+    facts:[['Closest to the Sun','1.36 AU, 29 Oct 2025'],['Speed in deep space','about 58 km/s'],['Path','hyperbolic, eccentricity 6.1'],['Discovered','1 Jul 2025, ATLAS survey, Chile'],['Earlier visitors','1I/ʻOumuamua (2017), 2I/Borisov (2019)']] },
+];
+// Voyagers: launch and planet flybys, then a straight coast to their measured place on 1 Jan 2025 (ecliptic lon/lat, AU), then outward at v AU per year.
+const FIX_JD = 2460676.5;
+const CRAFT = [
+  { id:'voyager1', kind:'craft', name:'Voyager 1', code:'V1', plate:'Spacecraft · NASA, 1977', close:.032, lon:256.2, lat:35.1, r0:166.4, v:3.57, with:['helio'],
+    legs:[['earth', utc(1977, 9, 5), 'LAUNCH · SEP 1977'], ['jupiter', utc(1979, 3, 5), 'JUPITER · MAR 1979'], ['saturn', utc(1980, 11, 12), 'SATURN · NOV 1980']],
+    cross:[[utc(2004, 12, 16), 'TERMINATION SHOCK', 'DEC 2004'], [utc(2012, 8, 25), 'HELIOPAUSE', 'AUG 2012']],
+    line:'The most distant human-made object. It flew past Jupiter and Saturn, left the heliosphere in 2012, and still sends data home from about a light-day away.',
+    facts:[['Launched','5 Sep 1977'],['Flew past','Jupiter 1979, Saturn 1980'],['Left the heliosphere','25 Aug 2012'],['Speed','about 17 km/s'],['Heading','toward Ophiuchus']] },
+  { id:'voyager2', kind:'craft', name:'Voyager 2', code:'V2', plate:'Spacecraft · NASA, 1977', close:.032, lon:290.4, lat:-37.3, r0:139.7, v:3.25, with:['helio'],
+    legs:[['earth', utc(1977, 8, 20), 'LAUNCH · AUG 1977'], ['jupiter', utc(1979, 7, 9), 'JUPITER · JUL 1979'], ['saturn', utc(1981, 8, 26), 'SATURN · AUG 1981'], ['uranus', utc(1986, 1, 24), 'URANUS · JAN 1986'], ['neptune', utc(1989, 8, 25), 'NEPTUNE · AUG 1989']],
+    cross:[[utc(2007, 8, 30), 'TERMINATION SHOCK', 'AUG 2007'], [utc(2018, 11, 5), 'HELIOPAUSE', 'NOV 2018']],
+    line:'The only spacecraft to have visited Uranus and Neptune. It left the heliosphere in 2018, heading south of the planets\' plane.',
+    facts:[['Launched','20 Aug 1977'],['Flew past','Jupiter, Saturn, Uranus, Neptune'],['Left the heliosphere','5 Nov 2018'],['Speed','about 15 km/s'],['Heading','toward Pavo']] },
+];
+// The heliosphere: a blunt nose into the interstellar wind and a longer tail behind (simplified).
+const NOSE = 255.4*DEG, TS_AU = 90, HP_AU = 120;
+const hshape = th => 1 + .7*Math.pow((1 - Math.cos(th - NOSE))/2, 1.5);
+const inside = (lo, hi) => BODIES.filter(b => b.kind !== 'planet' && b.r >= lo && b.r < hi).sort((p, q) => p.r - q.r).map(b => b.name).join(', ');
+const deg = v => (((v % 360) + 360) % 360).toFixed(1) + '°';
+const REGIONS = [
+  { id:'belt', kind:'region', ref:"the asteroid belt", name:'Asteroid belt', tag:'ASTEROID BELT', plate:'Region · 2.1 to 3.3 AU', r0:2.06, r1:3.27, lens:'belt', frame:6.4, near:[1.9, 3.6], with:['trojans', 'mars', 'jupiter'], swatch:'paper-deep', range:'2.1–3.3 AU', light:'17–27 min',
+    sub:'SUNLIGHT TAKES 17 TO 27 MIN',
+    marks:[{ au:1.524, text:"MARS'S ORBIT", id:'mars' }, { au:2.06, text:'2.1 AU', ring:true }, { au:3.27, text:'3.3 AU', ring:true }, { au:5.2, text:"JUPITER'S ORBIT", id:'jupiter' }],
+    line:"Rocky leftovers that never became a planet, because Jupiter's gravity kept stirring them up. It is mostly empty: the average gap between asteroids is about a million kilometres.",
+    facts:[['Where','2.1 to 3.3 AU'],['Known asteroids','more than a million'],['Total mass','about 3% of the Moon\'s'],['Largest','Ceres, Vesta, Pallas, Hygiea'],['Kirkwood gaps','orbit sizes Jupiter keeps clear'],['Visited by','NEAR, Hayabusa, Dawn, Lucy']],
+    now:() => [['In the belt now', inside(2.06, 3.27) || 'none of the bodies shown']] },
+  { id:'trojans', kind:'region', ref:"Jupiter's Trojans", name:"Jupiter's Trojans", tag:'TROJANS', plate:"Region · on Jupiter's orbit, 5.2 AU", r0:4.75, r1:5.65, lens:'belt', frame:6.4, near:[5, 5.5], with:['belt', 'jupiter'], swatch:'orange', range:'about 5.2 AU', light:'about 43 min',
+    sub:'60° AHEAD OF AND BEHIND JUPITER',
+    marks:[{ au:5.2, text:"JUPITER'S ORBIT", id:'jupiter' }, { au:2.65, text:'ASTEROID BELT', id:'belt' }],
+    line:"Two swarms of dark asteroids that share Jupiter's orbit, one 60° ahead of the planet and one 60° behind. There the pulls of the Sun and Jupiter balance, so the asteroids keep pace with the planet.",
+    facts:[['Where',"Jupiter's orbit, 5.2 AU"],['Known','more than 15,000'],['Swarm ahead','the "Greek camp"'],['Swarm behind','the "Trojan camp"'],['Largest','624 Hektor, about 225 km'],['Visited by','Lucy, first flyby Aug 2027']],
+    now:() => { const j = BY.jupiter.lon; return [['Jupiter now at', deg(j)], ['Swarm ahead at', deg(j + 60)], ['Swarm behind at', deg(j - 60)]]; } },
+  { id:'kuiper', kind:'region', ref:"the Kuiper belt", name:'Kuiper belt', tag:'KUIPER BELT', plate:'Region · 30 to 50 AU', r0:30, r1:50, lens:'kuiper', frame:118, near:[29, 160], swatch:'sea-pale', range:'30–50 AU', light:'4–7 h',
+    sub:'SUNLIGHT TAKES 4 TO 7 HOURS',
+    marks:[{ au:30.07, text:"NEPTUNE'S ORBIT · 30 AU", id:'neptune', ring:true }, { au:39.4, text:'PLUTINOS · 39.4 AU', id:'pluto', ring:true }, { au:44.5, text:'CLASSICAL BELT' }, { au:50, text:'50 AU · MAIN BELT ENDS', ring:true }, { au:80, text:'SCATTERED DISC' }],
+    line:'A broad ring of icy worlds beyond Neptune, with a thinner scattered disc reaching much farther out. Pluto, Haumea and Makemake live here, and many short-period comets start out here.',
+    facts:[['Where','30 to 50 AU, scattered disc beyond'],['Known objects','more than 3,000'],['Wider than 100 km','perhaps 100,000'],['Plutinos','two laps for every three of Neptune\'s, like Pluto'],['Visited','Arrokoth, by New Horizons, 1 Jan 2019'],['Named after','Gerard Kuiper']],
+    now:() => [['In the main belt now', inside(30, 50) || '—'], ['In the scattered disc now', inside(50, 1000) || '—']] },
+  { id:'helio', kind:'region', ref:"the heliopause", head:'The boundary', nameTop:true, name:'Heliopause', tag:'HELIOPAUSE', plate:'Boundary · about 120 AU', r0:TS_AU, r1:HP_AU, lens:'helio', frame:270, near:[60, 5000], swatch:'coral', range:'about 120 AU', light:'about 17 h',
+    sub:'SUNLIGHT TAKES ABOUT 17 HOURS',
+    line:"Where the solar wind finally stalls against the thin gas between the stars. Inside is the heliosphere, the bubble the Sun blows around itself; outside is interstellar space.",
+    facts:[['Distance','about 120 AU on the nose side'],['Termination shock','about 85–95 AU, where the wind suddenly slows'],['Solar wind speed','about 400 km/s'],['Voyager 1 crossed','25 Aug 2012, at 121.6 AU'],['Voyager 2 crossed','5 Nov 2018, at 119 AU'],['Shape','blunt nose, longer tail (simplified here)']],
+    now:() => CRAFT.filter(c => c.pos).map(c => [c.name + ' is', fmtAU(c.r) + ' out']) },
+  { id:'oort', kind:'region', ref:"the Oort cloud", name:'Oort cloud', tag:'OORT CLOUD', plate:'Region · about 1,000 to 100,000 AU', r0:1000, r1:100000, lens:'oort', frame:118000, near:[500, 1e9], with:['helio'], swatch:'paper', range:'1,000–100,000 AU', light:'6 days–1.6 years',
+    sub:'SUNLIGHT TAKES 6 DAYS TO 1.6 YEARS',
+    marks:[{ au:1000, text:'ABOUT 1,000 AU · INNER EDGE, UNCERTAIN', ring:true }, { au:20000, text:'20,000 AU · OUTER CLOUD', ring:true }, { au:63241, text:'1 LIGHT-YEAR', ring:true }, { au:100000, text:"100,000 AU · THE SUN'S PULL FADES", ring:true }],
+    line:'A vast shell of icy bodies thought to surround the whole solar system, and the home of long-period comets like Hale–Bopp. No one has seen it directly; it is inferred from comets that fall in from every direction.',
+    facts:[['Where','roughly 1,000 to 100,000 AU'],['Objects','perhaps trillions'],['Proposed by','Jan Oort, 1950'],['Seen directly','never; inferred from comets'],['Nearest star','Proxima Centauri, 268,000 AU']],
+    now:() => { const v = BY.voyager1; if (!v.pos) return []; return [['Voyager 1 is', fmtAU(v.r) + ' out'], ['To reach about 1,000 AU', v.r < 1000 ? 'about ' + Math.round((1000 - v.r)/v.v/10)*10 + ' more years' : 'there']]; } },
+];
+const SUN_BODY = { id:'sun', kind:'sun', name:'Sun', title:'The Sun', num:'☉', base:'sun', plate:'Our star · the center of it all',
+  line:'A yellow dwarf star holding 99.86% of all the mass in the solar system. Drawn with sunspots and darker edges, the way it looks through a solar filter.',
+  facts:[['Type','Yellow dwarf (G2V)'],['Mean radius','695,700 km (109 Earths)'],['Mass','333,000 Earths'],['Surface','5,500 °C'],['Core','15 million °C'],['One spin, equator to poles','25–35 days'],['Axial tilt','7.25°'],['Age','4.6 billion years'],['Power','3.83 × 10²⁶ W'],['One lap of the galaxy','about 230 million years']] };
+
+const BODIES = [...PLANETS, ...DWARFS, ...COMETS];
+const ALL = [SUN_BODY, ...PLANETS, ...DWARFS, ...COMETS, ...CRAFT, ...REGIONS];
+const BY = Object.fromEntries(ALL.map(b => [b.id, b]));
+const SEQ = ALL.map(b => b.id);
+PLANETS.forEach((b, i) => b.delay = i * .06);
+DWARFS.forEach((b, i) => b.delay = .45 + i * .03);
+COMETS.forEach((b, i) => b.delay = .55 + i * .03);
+CRAFT.forEach(b => b.delay = .7);
+const KIND_HEAD = { sun:'The star', planet:'The planet', dwarf:'The dwarf planet', comet:'The comet', craft:'The spacecraft', region:'The region' };
+
+/* ---------- orbital mechanics ---------- */
+function rotator(w, O, I){
+  const cw = Math.cos(w*DEG), sw = Math.sin(w*DEG), cO = Math.cos(O*DEG), sO = Math.sin(O*DEG), cI = Math.cos(I*DEG), sI = Math.sin(I*DEG);
+  return (x, y) => [
+    (cw*cO - sw*sO*cI)*x + (-sw*cO - cw*sO*cI)*y,
+    (cw*sO + sw*cO*cI)*x + (-sw*sO + cw*cO*cI)*y,
+    (sw*sI)*x + (cw*sI)*y,
+  ];
+}
+function solveE(M, e){
+  let E = M + .85*e*Math.sign(Math.sin(M));
+  for (let k = 0; k < 60; k++){ const d = (E - e*Math.sin(E) - M) / (1 - e*Math.cos(E)); E -= d; if (Math.abs(d) < 1e-12) break; }
+  return E;
+}
+const nuFromE = (E, e) => 2*Math.atan2(Math.sqrt(1 + e)*Math.sin(E/2), Math.sqrt(1 - e)*Math.cos(E/2));
+function anomaly(b, jd){
+  const e = b.e, q = b.q;
+  if (e < 1){
+    const a = q/(1 - e), n = K_GAUSS/Math.pow(a, 1.5);
+    let M = (n*(jd - b.tp)) % TAU; if (M > Math.PI) M -= TAU; else if (M < -Math.PI) M += TAU;
+    const E = solveE(M, e);
+    return { nu: nuFromE(E, e), r: a*(1 - e*Math.cos(E)), a };
+  }
+  const a = q/(e - 1), n = K_GAUSS/Math.pow(a, 1.5), M = n*(jd - b.tp);
+  let H = Math.asinh(M/e);
+  for (let k = 0; k < 80; k++){ const d = (e*Math.sinh(H) - H - M) / (e*Math.cosh(H) - 1); H -= d; if (Math.abs(d) < 1e-12) break; }
+  return { nu: 2*Math.atan(Math.sqrt((e + 1)/(e - 1))*Math.tanh(H/2)), r: a*(e*Math.cosh(H) - 1), a: -a };
+}
+function planetState(b, jd){
+  const T = (jd - JD2000) / 36525, el = b.el.map((v, k) => v + b.rt[k]*T);
+  const a = el[0], e = el[1], i = el[2];
+  let M = (el[3] - el[4]) % 360; if (M > 180) M -= 360; if (M < -180) M += 360;
+  const E = solveE(M*DEG, e), nu = nuFromE(E, e), r = a*(1 - e*Math.cos(E)), rot = rotator(el[4] - el[5], el[5], i);
+  return { pos: rot(r*Math.cos(nu), r*Math.sin(nu)), r, a, e, i, q: a*(1 - e), nu, rot };
+}
+// orbit outline sampled evenly in true anomaly, so long comet orbits stay smooth at perihelion
+function orbitPts(e, q, rot, N){
+  const p = q*(1 + e), pts = [];
+  if (e < 1){ for (let k = 0; k < N; k++){ const nu = -Math.PI + k/N*TAU, r = p/(1 + e*Math.cos(nu)); pts.push(rot(r*Math.cos(nu), r*Math.sin(nu))); } }
+  else { const lim = Math.acos(clamp((p/60 - 1)/e, -1, 1)); for (let k = 0; k <= N; k++){ const nu = -lim + k/N*2*lim, r = p/(1 + e*Math.cos(nu)); pts.push(rot(r*Math.cos(nu), r*Math.sin(nu))); } }
+  return pts;
+}
+function initCraft(){
+  for (const c of CRAFT){
+    const cl = Math.cos(c.lat*DEG);
+    c.dir = [cl*Math.cos(c.lon*DEG), cl*Math.sin(c.lon*DEG), Math.sin(c.lat*DEG)];
+    c.wp = c.legs.map(([id, jd, label]) => ({ id, jd, label, pos: planetState(BY[id], jd).pos }));
+    c.wp.push({ jd: FIX_JD, pos: c.dir.map(v => v*c.r0), straight: true });
+  }
+}
+// between flybys: sweep forward around the Sun, easing distance; after the last one: a straight coast
+function craftAt(c, jd){
+  const w = c.wp;
+  if (jd < w[0].jd) return null;
+  for (let k = 0; k < w.length - 1; k++){
+    const A = w[k], B = w[k + 1];
+    if (jd > B.jd) continue;
+    const u = (jd - A.jd)/(B.jd - A.jd);
+    if (B.straight) return A.pos.map((v, i) => v + (B.pos[i] - v)*u);
+    const la = Math.atan2(A.pos[1], A.pos[0]), ra = Math.hypot(A.pos[0], A.pos[1]), rb = Math.hypot(B.pos[0], B.pos[1]);
+    let dl = Math.atan2(B.pos[1], B.pos[0]) - la; while (dl < 0) dl += TAU;
+    const l = la + dl*u, rr = ra + (rb - ra)*u;
+    return [rr*Math.cos(l), rr*Math.sin(l), A.pos[2] + (B.pos[2] - A.pos[2])*u];
+  }
+  const r = c.r0 + c.v*(jd - FIX_JD)/365.25;
+  return c.dir.map(v => v*r);
+}
+function trail(c, jd){
+  const pts = []; let out = -1;
+  for (let k = 0; k < c.wp.length - 1; k++){
+    const A = c.wp[k], B = c.wp[k + 1], t1 = Math.min(B.jd, jd);
+    if (t1 <= A.jd) break;
+    if (B.straight) out = Math.max(0, pts.length - 1);
+    const n = B.straight ? 48 : 36;
+    for (let i = k ? 1 : 0; i <= n; i++) pts.push(craftAt(c, A.jd + (t1 - A.jd)*i/n));
+  }
+  if (jd > FIX_JD) pts.push(craftAt(c, jd));
+  return { pts, out: out < 0 ? pts.length : out };
+}
+let JD = jdOf(new Date()), live = true;
+const JD_MIN = jdOf(new Date(Date.UTC(1900, 0, 1))), JD_MAX = jdOf(new Date(Date.UTC(2100, 11, 31)));
+function compute(jd){
+  for (const b of BODIES){
+    let s;
+    if (b.kind === 'planet') s = planetState(b, jd);
+    else {
+      const an = anomaly(b, jd), rot = b.rotFn || (b.rotFn = rotator(b.w, b.om, b.i));
+      s = { pos: rot(an.r*Math.cos(an.nu), an.r*Math.sin(an.nu)), r: an.r, a: an.a, e: b.e, i: b.i, q: b.q, nu: an.nu, rot };
+    }
+    b.pos = s.pos; b.r = s.r; b.a = s.a; b.ecc = s.e; b.inc = s.i;
+    b.lon = ((Math.atan2(b.pos[1], b.pos[0]) / DEG) + 360) % 360;
+    if (b.kind === 'planet' || !b.orb) b.orb = orbitPts(s.e, s.q, s.rot, b.kind === 'planet' ? NORB : 360);
+    const n = b.orb.length;
+    b.start = s.e < 1 ? Math.round((s.nu + Math.PI)/TAU*n) % n : 0;
+  }
+  for (const c of CRAFT){
+    c.pos = craftAt(c, jd);
+    if (!c.pos){ c.trail = null; continue; }
+    c.r = Math.hypot(...c.pos); c.lon = ((Math.atan2(c.pos[1], c.pos[0]) / DEG) + 360) % 360;
+    c.trail = trail(c, jd);
+  }
+}
+const distEarth = b => { const E = BY.earth.pos; return Math.hypot(b.pos[0]-E[0], b.pos[1]-E[1], b.pos[2]-E[2]); };
+const speedOf = b => V_EARTH*Math.sqrt(Math.max(0, 2/b.r - 1/b.a));
+const activity = b => sstep(5, 1.2, b.r);
+
+/* ---------- print helpers ---------- */
+function rng(seed){
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// stipple: scatter dots over a rectangle, keeping each with probability dens(x, y)
+function stip(g, x0, y0, w, h, cov, dens, dotR, color, rand){
+  const n = Math.round(cov * w * h / (Math.PI * dotR * dotR));
+  g.fillStyle = color; g.beginPath();
+  for (let k = 0; k < n; k++){
+    const x = x0 + rand()*w, y = y0 + rand()*h, d = dens(x, y);
+    if (d <= 0 || rand() > d) continue;
+    const r = dotR * (.55 + rand()*.7);
+    g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU);
+  }
+  g.fill();
+}
+function wobblePath(g, r0, amp, rand, cx = 0, cy = 0){
+  const ph = [rand()*TAU, rand()*TAU, rand()*TAU], n = 72;
+  for (let k = 0; k <= n; k++){
+    const a = k / n * TAU;
+    const rr = r0 * (1 + amp*(Math.sin(3*a + ph[0])*.5 + Math.sin(5*a + ph[1])*.3 + Math.sin(9*a + ph[2])*.2));
+    k ? g.lineTo(cx + rr*Math.cos(a), cy + rr*Math.sin(a)) : g.moveTo(cx + rr*Math.cos(a), cy + rr*Math.sin(a));
+  }
+  g.closePath();
+}
+function band(g, r0, r1, amp, rand, color, alpha = 1){
+  g.beginPath(); wobblePath(g, r1, amp, rand); wobblePath(g, r0, amp, rand);
+  g.globalAlpha = alpha; g.fillStyle = color; g.fill('evenodd'); g.globalAlpha = 1;
+}
+function blob(g, x, y, r0, amp, rand, color, alpha = 1){
+  g.beginPath(); wobblePath(g, r0, amp, rand, x, y);
+  g.globalAlpha = alpha; g.fillStyle = color; g.fill(); g.globalAlpha = 1;
+}
+function swirl(g, x, y, r0, r1, a0, turns, lw, color, alpha = 1){
+  g.beginPath();
+  for (let k = 0; k <= 40; k++){ const t = k/40, a = a0 + t*turns*TAU, rr = r0 + (r1 - r0)*t; k ? g.lineTo(x + rr*Math.cos(a), y + rr*Math.sin(a)) : g.moveTo(x + rr*Math.cos(a), y + rr*Math.sin(a)); }
+  g.globalAlpha = alpha; g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = color; g.stroke(); g.globalAlpha = 1;
+}
+function craters(g, r, rand, line, n){
+  for (let k = 0; k < n; k++){
+    const a = rand()*TAU, d = Math.sqrt(rand())*.82*r, cr = r*(.05 + rand()*.13);
+    const x = Math.cos(a)*d, y = Math.sin(a)*d;
+    g.beginPath(); g.arc(x, y, cr, 0, TAU); g.fillStyle = C.paper; g.globalAlpha = .45; g.fill();
+    g.globalAlpha = .6; g.lineWidth = line*.55; g.strokeStyle = C.ink; g.stroke(); g.globalAlpha = 1;
+  }
+}
+
+// Surface art, drawn in each world's own frame (centre 0,0, radius r), Sun to the left.
+const FEATURES = {
+  mercury(g, r, rand, line){ craters(g, r, rand, line, 10); },
+  venus(g, r, rand){
+    for (let k = 0; k < 5; k++) swirl(g, 0, 0, r*.06, r*1.02, k/5*TAU, .62, r*.075, C.orange, .55);
+    blob(g, 0, 0, r*.14, .2, rand, C['sun-deep'], .8);
+  },
+  earth(g, r, rand){
+    for (let k = 0; k < 4; k++){ const a = rand()*TAU; swirl(g, 0, 0, r*(.45 + rand()*.1), r*(.72 + rand()*.15), a, .16, r*.055, C.paper, .85); }
+    blob(g, 0, 0, r*.33, .12, rand, C.paper);
+  },
+  mars(g, r, rand){
+    for (let k = 0; k < 7; k++){ const a = rand()*TAU, d = r*(.3 + rand()*.55); blob(g, Math.cos(a)*d, Math.sin(a)*d, r*(.08 + rand()*.14), .25, rand, C.orange, .85); }
+    blob(g, 0, 0, r*.2, .15, rand, C.paper);
+  },
+  jupiter(g, r, rand, line){
+    band(g, r*.88, r*.97, .025, rand, C.coral);
+    band(g, r*.72, r*.79, .03, rand, C.paper, .85);
+    band(g, r*.55, r*.64, .035, rand, C.coral);
+    band(g, r*.40, r*.46, .04, rand, C.paper, .85);
+    // the cyclones Juno found: eight around one
+    const cyc = (x, y, s, fill) => {
+      g.beginPath(); g.arc(x, y, s, 0, TAU); g.fillStyle = fill; g.fill();
+      g.lineWidth = line*.45; g.strokeStyle = C.ink; g.stroke();
+      swirl(g, x, y, s*.1, s*.8, rand()*TAU, 1.3, line*.4, C.ink, .8);
+    };
+    cyc(0, 0, r*.085, C.coral);
+    for (let k = 0; k < 8; k++){ const a = k/8*TAU + .2; cyc(Math.cos(a)*r*.215, Math.sin(a)*r*.215, r*.06, C.paper); }
+  },
+  saturn(g, r, rand, line){
+    band(g, r*.78, r*.86, .02, rand, C.orange, .45);
+    band(g, r*.55, r*.62, .02, rand, C['sun-deep']);
+    g.beginPath();
+    for (let k = 0; k < 6; k++){ const a = k/6*TAU + .3; k ? g.lineTo(Math.cos(a)*r*.32, Math.sin(a)*r*.32) : g.moveTo(Math.cos(a)*r*.32, Math.sin(a)*r*.32); }
+    g.closePath(); g.fillStyle = C['sun-deep']; g.fill(); g.lineWidth = line*.6; g.strokeStyle = C.ink; g.stroke();
+    g.beginPath(); g.arc(0, 0, r*.05, 0, TAU); g.fillStyle = C.ink; g.fill();
+  },
+  uranus(g, r){
+    g.globalAlpha = .55; g.fillStyle = C.paper;
+    g.fillRect(-r, -r*.42, 2*r, r*.07); g.fillRect(-r, r*.3, 2*r, r*.05);
+    g.globalAlpha = 1;
+  },
+  neptune(g, r, rand){
+    blob(g, -r*.12, r*.38, r*.15, .15, rand, C.ink, .55);
+    for (let k = 0; k < 3; k++) swirl(g, 0, 0, r*(.55 + k*.12), r*(.58 + k*.12), rand()*TAU, .09, r*.04, C.paper, .8);
+  },
+  ceres(g, r, rand, line){
+    craters(g, r, rand, line, 7);
+    g.beginPath(); g.arc(-r*.18, -r*.12, r*.07, 0, TAU); g.fillStyle = C.paper; g.fill();
+    g.beginPath(); g.arc(-r*.1, -r*.2, r*.035, 0, TAU); g.fill();
+  },
+  pluto(g, r, rand, line){
+    blob(g, -r*.42, r*.5, r*.36, .3, rand, C.coral, .9);
+    blob(g, r*.45, -r*.5, r*.2, .3, rand, C.coral, .6);
+    const x = -r*.12, y = -r*.12, s = r*.58;
+    g.beginPath(); g.moveTo(x, y + s*.55);
+    g.bezierCurveTo(x - s*1.1, y - s*.1, x - s*.55, y - s*.95, x, y - s*.4);
+    g.bezierCurveTo(x + s*.55, y - s*.95, x + s*1.1, y - s*.1, x, y + s*.55);
+    g.closePath(); g.fillStyle = C.paper; g.fill();
+    g.lineWidth = line*.5; g.strokeStyle = C.ink; g.globalAlpha = .55; g.stroke(); g.globalAlpha = 1;
+  },
+  haumea(g, r, rand){ blob(g, r*.25, r*.08, r*.16, .2, rand, C.coral, .75); },
+  makemake(g, r, rand){ for (let k = 0; k < 5; k++){ const a = rand()*TAU, d = r*rand()*.7; blob(g, Math.cos(a)*d, Math.sin(a)*d, r*(.1 + rand()*.15), .3, rand, C.paper, .5); } },
+  eris(g, r, rand){ for (let k = 0; k < 3; k++){ const a = rand()*TAU, d = r*rand()*.6; blob(g, Math.cos(a)*d, Math.sin(a)*d, r*(.12 + rand()*.12), .3, rand, C['sea-pale'], .5); } },
+  sedna(g, r, rand){ for (let k = 0; k < 5; k++){ const a = rand()*TAU, d = r*rand()*.75; blob(g, Math.cos(a)*d, Math.sin(a)*d, r*(.08 + rand()*.15), .3, rand, C.orange, .8); } },
+};
+
+function saturnRings(g, o, r, rand, dotR, line, mx, my){
+  const ann = (a, b) => { g.beginPath(); g.arc(0, 0, b*r, 0, TAU); g.arc(0, 0, a*r, 0, TAU, true); };
+  g.save(); g.translate(o + mx, o + my);
+  ann(1.24, 1.53); g.fillStyle = C['paper-deep']; g.globalAlpha = .7; g.fill(); g.globalAlpha = 1;
+  ann(1.53, 1.95); g.fillStyle = C.sun; g.fill();
+  ann(2.03, 2.27); g.fillStyle = C['paper-deep']; g.fill();
+  g.save(); ann(1.24, 2.27); g.clip();
+  stip(g, -2.3*r, -2.3*r, 4.6*r, 4.6*r, .16, () => 1, dotR, C.orange, rand);
+  g.restore(); g.restore();
+  g.save(); g.translate(o, o);
+  // the planet's shadow falls across the rings, away from the Sun
+  g.save(); ann(1.24, 2.27); g.clip();
+  stip(g, 0, -r, 2.3*r, 2*r, 1.5, (x, y) => .93 * sstep(1.0, .9, Math.abs(y)/r), dotR, C.ink, rand);
+  g.restore();
+  g.strokeStyle = C.ink;
+  for (const k of [1.24, 1.53, 1.95, 2.03, 2.27]){ g.beginPath(); g.arc(0, 0, k*r, 0, TAU); g.lineWidth = line*.7; g.stroke(); }
+  g.globalAlpha = .35; g.lineWidth = Math.max(.5, line*.3);
+  for (let k = 0; k < 16; k++){ const q = 1.56 + rand()*.37; g.beginPath(); g.arc(0, 0, q*r, 0, TAU); g.stroke(); }
+  for (let k = 0; k < 5; k++){ const q = 2.06 + rand()*.19; g.beginPath(); g.arc(0, 0, q*r, 0, TAU); g.stroke(); }
+  g.globalAlpha = 1;
+  g.restore();
+}
+
+function planetSprite(p, r){
+  const sq = p.squash || 1, ext = p.id === 'saturn' ? 2.32 : p.ring ? 2.2 : 1.04;
+  const S = Math.ceil(2*r*ext + 8), o = S / 2;
+  const cv = canvasOf(S, S), g = cv.getContext('2d');
+  const rand = rng(p.seed*977 + r);
+  const dotR = Math.max(.75, r/150), line = Math.max(1, r*.03);
+  const mx = r*.022, my = r*.014; // the colour plate prints slightly out of register
+  const disk = () => { g.beginPath(); g.ellipse(0, 0, r, r*sq, 0, 0, TAU); };
+  if (p.id === 'saturn') saturnRings(g, o, r, rand, dotR, line, mx, my);
+  if (p.ring){
+    g.save(); g.translate(o, o); g.strokeStyle = C.ink; g.lineWidth = line*.6;
+    g.beginPath(); g.arc(0, 0, 2.1*r, 0, TAU); g.stroke();
+    g.globalAlpha = .4; g.beginPath(); g.arc(0, 0, 2.03*r, 0, TAU); g.stroke(); g.restore();
+  }
+  g.save(); g.translate(o + mx, o + my);
+  disk(); g.fillStyle = C[p.base]; g.fill(); g.clip();
+  FEATURES[p.id](g, r, rand, line);
+  stip(g, -r, -r, 2*r, 2*r, .9, x => sstep(-.45, .85, x/r) * .7, dotR*1.1, C[p.shade], rand);
+  g.beginPath(); g.ellipse(-r*.55, -r*.18*sq, r*.14, r*.08, -.5, 0, TAU); g.fillStyle = C.paper; g.globalAlpha = .5; g.fill(); g.globalAlpha = 1;
+  g.restore();
+  // ink plate: night side away from the Sun, plus a little limb shading
+  g.save(); g.translate(o, o); disk(); g.clip();
+  stip(g, -r, -r, 2*r, 2*r, 1.2, (x, y) => {
+    const u = x/r, d = Math.hypot(x/r, y/(r*sq));
+    return Math.min(1, Math.pow(sstep(-.1, .95, u), 1.4)*.95 + sstep(.72, 1, d)*.18);
+  }, dotR, C.ink, rand);
+  g.restore();
+  g.save(); g.translate(o, o); g.beginPath(); g.ellipse(0, 0, r - line/2, r*sq - line/2, 0, 0, TAU); g.lineWidth = line; g.strokeStyle = C.ink; g.stroke(); g.restore();
+  return { cv, r, S };
+}
+
+function sunSprite(rc){
+  const ext = 3.05, S = Math.ceil(2*rc*ext + 8), o = S / 2;
+  const cv = canvasOf(S, S), g = cv.getContext('2d');
+  const rand = rng(4242 + rc);
+  const dotR = Math.max(.75, rc/130), line = Math.max(1, rc*.024), mx = rc*.02, my = rc*.012;
+  g.translate(o, o);
+  g.strokeStyle = C.ink; g.lineWidth = Math.max(.6, rc*.008); g.globalAlpha = .45;
+  for (let k = 0; k < 48; k++){ const a = (k + .5)/48*TAU; g.beginPath(); g.moveTo(Math.cos(a)*rc*2.3, Math.sin(a)*rc*2.3); g.lineTo(Math.cos(a)*rc*3, Math.sin(a)*rc*3); g.stroke(); }
+  g.globalAlpha = 1;
+  const halo = (col, cov) => stip(g, -2.9*rc, -2.9*rc, 5.8*rc, 5.8*rc, cov, (x, y) => { const d = Math.hypot(x, y)/rc; return d < 1 || d > 2.9 ? 0 : Math.pow(1 - (d - 1)/1.9, 2.2); }, dotR, col, rand);
+  halo(C.orange, .42); halo(C.coral, .22);
+  g.fillStyle = C.ink;
+  for (let k = 0; k < 120; k++){ const a = k/120*TAU; g.beginPath(); g.arc(Math.cos(a)*rc*2.2, Math.sin(a)*rc*2.2, Math.max(.6, rc*.012), 0, TAU); g.fill(); }
+  for (let k = 0; k < 24; k++){
+    const a = k/24*TAU, long = k % 2 === 0, tip = (long ? 1.95 : 1.42)*rc, b = .9*rc, hw = long ? .13 : .1;
+    const p0 = [Math.cos(a - hw)*b, Math.sin(a - hw)*b], p1 = [Math.cos(a)*tip, Math.sin(a)*tip], p2 = [Math.cos(a + hw)*b, Math.sin(a + hw)*b], pm = [Math.cos(a)*b, Math.sin(a)*b];
+    const tri = (q0, q1, q2, col) => { g.beginPath(); g.moveTo(q0[0] + mx, q0[1] + my); g.lineTo(q1[0] + mx, q1[1] + my); g.lineTo(q2[0] + mx, q2[1] + my); g.closePath(); g.fillStyle = col; g.fill(); };
+    tri(p0, p1, pm, C.sun); tri(pm, p1, p2, C['sun-deep']);
+    g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.lineTo(...p2); g.lineWidth = line; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke();
+    g.beginPath(); g.moveTo(...pm); g.lineTo(...p1); g.lineWidth = line*.4; g.globalAlpha = .6; g.stroke(); g.globalAlpha = 1;
+  }
+  g.save(); g.beginPath(); g.arc(mx, my, rc, 0, TAU); g.fillStyle = C.sun; g.fill(); g.clip();
+  // granulation, then a few sunspot groups (dark umbra inside a lighter penumbra)
+  stip(g, -rc, -rc, 2*rc, 2*rc, .12, () => 1, dotR, C['sun-deep'], rand);
+  for (const [sx, sy, n] of [[-.32, -.28, 3], [.22, .36, 2], [.42, -.12, 1]]){
+    for (let k = 0; k < n; k++){
+      const x = (sx + (rand() - .5)*.18)*rc, y = (sy + (rand() - .5)*.1)*rc, s = rc*(.03 + rand()*.035);
+      blob(g, x, y, s*1.9, .2, rand, C.orange);
+      g.beginPath(); g.arc(x, y, s*.8, 0, TAU); g.fillStyle = C.ink; g.fill();
+    }
+  }
+  // limb darkening, printed as dots
+  stip(g, -rc, -rc, 2*rc, 2*rc, .9, (x, y) => Math.pow(sstep(.5, 1, Math.hypot(x, y)/rc), 1.5)*.75, dotR, C.orange, rand);
+  stip(g, -rc, -rc, 2*rc, 2*rc, .5, (x, y) => sstep(.86, 1, Math.hypot(x, y)/rc)*.5, dotR, C.ink, rand);
+  g.restore();
+  g.beginPath(); g.arc(0, 0, rc - line/2, 0, TAU); g.lineWidth = line; g.strokeStyle = C.ink; g.stroke();
+  return { cv, r: rc, S };
+}
+
+// A comet: nucleus on one plate; coma and both tails (pointing +x, away from the Sun) on another.
+function cometSprites(c){
+  if (c.spr) return c.spr;
+  const r = 64, ext = 7.6, S = Math.ceil(2*r*ext + 8), o = S / 2;
+  const rand = rng(c.seed*31 + 7), dotR = 1.1, line = Math.max(1, r*.045);
+  const tv = canvasOf(S, S), t = tv.getContext('2d'); t.translate(o, o);
+  const dust = (x, y) => { if (x < r*.6) return 0; const u = (x - r*.6)/(6.8*r), cy = -1.7*r*u*u, hw = r*(.5 + 1.5*u), d = Math.abs(y - cy)/hw; return d > 1 ? 0 : (1 - d*d)*(1 - u)*.9; };
+  stip(t, 0, -4.6*r, 7.5*r, 6.2*r, .5, dust, dotR, C['sun-deep'], rand);
+  stip(t, 0, -4.6*r, 7.5*r, 6.2*r, .22, dust, dotR, C.orange, rand);
+  t.lineCap = 'round';
+  for (let k = 0; k < 9; k++){
+    const sp = (k - 4)/4;
+    t.beginPath(); t.moveTo(r*.9, sp*r*.12); t.lineTo(r*7.4, sp*r*.55 + (rand() - .5)*r*.15);
+    t.strokeStyle = k % 3 ? C.sea : C['sea-deep']; t.lineWidth = r*(.025 + rand()*.03); t.globalAlpha = .8; t.stroke();
+  }
+  t.globalAlpha = 1;
+  stip(t, -2.8*r, -2.8*r, 5.6*r, 5.6*r, .6, (x, y) => { const d = Math.hypot(x, y)/r; return d < 1 || d > 2.7 ? 0 : Math.pow(1 - (d - 1)/1.7, 2)*.75; }, dotR, C.sun, rand);
+  stip(t, -2.2*r, -2.2*r, 4.4*r, 4.4*r, .2, (x, y) => { const d = Math.hypot(x, y)/r; return d < 1 || d > 2.1 ? 0 : (1 - (d - 1)/1.1)*.6; }, dotR, C.coral, rand);
+  const nv = canvasOf(S, S), n = nv.getContext('2d'); n.translate(o, o);
+  const shape = () => {
+    n.beginPath();
+    if (c.id === 'cg'){ wobblePath(n, r*.6, .1, rng(5), -r*.36, r*.06); wobblePath(n, r*.44, .1, rng(6), r*.46, -r*.06); }
+    else wobblePath(n, r*.85, .22, rng(c.seed), 0, 0);
+  };
+  n.save(); n.translate(r*.03, r*.02); shape(); n.fillStyle = C['paper-deep']; n.fill(); n.restore();
+  n.save(); shape(); n.clip(); stip(n, -r, -r, 2*r, 2*r, 1.2, x => Math.pow(sstep(-.3, .9, x/r), 1.3)*.95, dotR, C.ink, rand); n.restore();
+  shape(); n.lineWidth = line; n.strokeStyle = C.ink; n.stroke();
+  c.spr = { tail: { cv: tv, r, S }, nuc: { cv: nv, r, S } };
+  return c.spr;
+}
+
+function drawCraft(g, x, y, s, rot, alpha){
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot);
+  g.lineWidth = Math.max(1, s*.09); g.strokeStyle = C.ink; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(s*.5, s*.35); g.lineTo(s*3.3, s*1.2); g.stroke();
+  g.beginPath(); g.moveTo(s*.45, -s*.45); g.lineTo(s*2, -s*1.45); g.stroke();
+  g.fillStyle = C.ink;
+  for (let k = 0; k < 3; k++){ const u = .55 + k*.17; g.save(); g.translate(s*(.45 + 1.55*u), -s*(.45 + u)); g.rotate(-.57); g.fillRect(-s*.16, -s*.1, s*.32, s*.2); g.restore(); }
+  g.beginPath(); g.arc(0, 0, s, 0, TAU); g.fillStyle = C.paper; g.fill(); g.stroke();
+  g.beginPath(); g.arc(0, 0, s*.35, 0, TAU); g.stroke();
+  g.beginPath(); g.moveTo(-s*.2, 0); g.lineTo(-s*.9, 0); g.stroke();
+  g.restore();
+}
+
+const SPR = {};
+const spriteFor = (b, devR) => { const big = devR > 56, key = b.id + (big ? 'L' : 'S'); return SPR[key] || (SPR[key] = planetSprite(b, big ? 190 : 44)); };
+const sunFor = devR => { const big = devR > 60, key = big ? 'sunL' : 'sunS'; return SPR[key] || (SPR[key] = sunSprite(big ? 170 : 64)); };
+function drawSprite(g, spr, x, y, r, rot, alpha){
+  const s = spr.S * r / spr.r;
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); if (rot) g.rotate(rot);
+  g.drawImage(spr.cv, -s/2, -s/2, s, s); g.restore();
+}
+
+function grainTile(){
+  const S = 512, cv = canvasOf(S, S), g = cv.getContext('2d'), rand = rng(7);
+  const img = g.createImageData(S, S), d = img.data;
+  for (let k = 0; k < S*S; k++){ const v = 255 - Math.pow(rand(), 10)*55 - rand()*4; d[k*4] = v; d[k*4+1] = v - 1; d[k*4+2] = v - 3; d[k*4+3] = 255; }
+  g.putImageData(img, 0, 0);
+  const wrap = fn => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(dx, dy); };
+  for (let k = 0; k < 140; k++){
+    const x = rand()*S, y = rand()*S, r = 6 + rand()*22;
+    wrap((dx, dy) => { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, 'rgba(120,112,96,.035)'); gr.addColorStop(1, 'rgba(120,112,96,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, 2*r, 2*r); });
+  }
+  g.lineWidth = .7;
+  for (let k = 0; k < 160; k++){
+    const x = rand()*S, y = rand()*S, a = rand()*TAU, l = 6 + rand()*20, bend = (rand() - .5)*8;
+    g.strokeStyle = `rgba(110,100,85,${.06 + rand()*.08})`;
+    wrap((dx, dy) => { g.beginPath(); g.moveTo(x + dx, y + dy); g.quadraticCurveTo(x + dx + Math.cos(a)*l/2 - Math.sin(a)*bend, y + dy + Math.sin(a)*l/2 + Math.cos(a)*bend, x + dx + Math.cos(a)*l, y + dy + Math.sin(a)*l); g.stroke(); });
+  }
+  return cv.toDataURL('image/png');
+}
+try { $('grain').style.backgroundImage = `url(${grainTile()})`; } catch (e) {}
+
+/* ---------- the map's scale ---------- */
+// Compact scale: one smooth curve through hand-set radii (fractions of R), interpolated in log distance.
+// A region's close-up blends in a lens curve that stretches that region across the view.
+function curve(K){
+  const X = K.map(k => Math.log(k[0])), Y = K.map(k => k[1]), n = X.length, d = [], m = new Array(n);
+  for (let k = 0; k < n - 1; k++) d.push((Y[k+1] - Y[k]) / (X[k+1] - X[k]));
+  m[0] = d[0]; m[n-1] = d[n-2];
+  for (let k = 1; k < n - 1; k++) m[k] = d[k-1]*d[k] <= 0 ? 0 : (d[k-1] + d[k]) / 2;
+  for (let k = 0; k < n - 1; k++){ const a = m[k]/d[k], b = m[k+1]/d[k], s = a*a + b*b; if (s > 9){ const q = 3/Math.sqrt(s); m[k] = q*a*d[k]; m[k+1] = q*b*d[k]; } }
+  return r => {
+    if (r <= K[0][0]) return Y[0] * r / K[0][0];
+    const x = Math.log(r);
+    if (x >= X[n-1]) return Y[n-1] + (x - X[n-1]) * m[n-1];
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1){ const mid = (lo + hi) >> 1; if (X[mid] > x) hi = mid; else lo = mid; }
+    const h = X[hi] - X[lo], s = (x - X[lo]) / h, s2 = s*s, s3 = s2*s;
+    return (2*s3 - 3*s2 + 1)*Y[lo] + (s3 - 2*s2 + s)*h*m[lo] + (-2*s3 + 3*s2)*Y[hi] + (s3 - s2)*h*m[hi];
+  };
+}
+const CURVE = {
+  base:   curve([[.25,.12],[.387,.185],[.723,.27],[1,.34],[1.524,.415],[2.06,.46],[3.27,.525],[5.2,.595],[9.54,.665],[19.19,.73],[30.07,.785],[39.4,.83],[50,.87],[90,.925],[120,.95],[300,1],[1000,1.16],[2000,1.21],[100000,1.64]]),
+  belt:   curve([[.387,.1],[.723,.16],[1,.2],[1.524,.27],[2.06,.36],[3.27,.68],[4.6,.8],[5.2,.855],[6.4,.94],[9.54,1.02],[30,1.12],[120,1.2],[100000,1.7]]),
+  kuiper: curve([[1,.06],[5.2,.14],[9.54,.2],[19.19,.27],[30.07,.36],[39.4,.52],[50,.7],[80,.84],[118,.94],[300,1.04],[100000,1.6]]),
+  helio:  curve([[1,.03],[5.2,.07],[30,.16],[50,.22],[90,.47],[120,.6],[180,.79],[270,.94],[1000,1.1],[100000,1.6]]),
+  tour:   curve([[1,.075],[5.2,.2],[9.54,.27],[19.19,.35],[30.07,.42],[50,.5],[90,.62],[120,.7],[180,.84],[270,.94],[1000,1.1],[100000,1.6]]),
+  oort:   curve([[1,.015],[30,.06],[120,.1],[300,.15],[1000,.27],[2000,.34],[20000,.66],[63241,.84],[118000,.94],[300000,1.05]]),
+};
+const lensOf = T => T.lens ? { k: T.lens, w: 1 } : T.kind === 'craft' && T.pos ? { k: 'tour', w: sstep(25, 60, T.r) } : null;
+
+const stage = $('stage'), canvas = $('map'), ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1, R = 100, kTrue = 1, wide = false, stars = [], speck = null, dirty = true, CTRL = [];
+const state = { t: 0, f: 0, pf: 0, focus: null, prev: null, leaving: false, draw: reduced ? 1 : 0, hover: null, mode: 'compact', play: 0 };
+const layers = { dwarf: true, comet: true, belts: true, craft: true };
+const cam = { x: 0, y: 0, z: 1 };     // the free camera
+const adj = { x: 0, y: 0, k: 1 };     // your pan and zoom on top of a close-up's framing
+let home = { x: 0, y: 0, z: 1 };
+let screenOf = {}, hot = [], lastSun = null, lastZ = 1, lastCx = 0, lastCy = 0, oortA = 0;
+
+const LW = [null, 0, null, 0];
+function setLens(){
+  const a = state.focus && lensOf(BY[state.focus]), b = state.prev && lensOf(BY[state.prev]);
+  LW[0] = a ? CURVE[a.k] : null; LW[1] = a ? a.w*state.f : 0;
+  LW[2] = b ? CURVE[b.k] : null; LW[3] = b ? b.w*state.pf : 0;
+}
+function fC(r){
+  let v = CURVE.base(r);
+  if (LW[1] > 0) v += (LW[0](r) - v)*LW[1];
+  if (LW[3] > 0) v += (LW[2](r) - v)*LW[3];
+  return v;
+}
+const mapR = r => fC(r)*R*(1 - state.t) + r*kTrue*state.t;
+// every point sits at its true distance from the Sun, in the direction it lies as seen from above
+function worldOf(p){ const rxy = Math.hypot(p[0], p[1]); if (rxy < 1e-12) return [0, 0]; const m = mapR(Math.hypot(rxy, p[2] || 0))/rxy; return [p[0]*m, -p[1]*m]; }
+const minWH = () => Math.min(W - (wide ? CARD_W + 28 : 0), H);
+const isRegion = id => !!id && BY[id].kind === 'region';
+const visible = b => b.kind === 'planet' || layers[b.kind] || state.focus === b.id || state.prev === b.id;
+const regionOn = id => layers.belts || state.focus === id || state.prev === id;
+const zLimits = () => state.mode === 'true' ? [2e-4, 400] : [.25, 400];
+function focusFrame(id){
+  const T = BY[id];
+  if (T.kind === 'sun') return { x: 0, y: 0, z: 1.25 };
+  if (T.kind === 'region') return { x: 0, y: 0, z: .47*minWH()/mapR(T.frame) };
+  if (!T.pos) return { x: 0, y: 0, z: 1 };
+  const [px, py] = worldOf(T.pos), body = { x: px, y: py, z: clamp(.7*R/Math.max(Math.hypot(px, py), 1e-6), T.kind === 'planet' ? 1.4 : 1, 400) };
+  if (T.kind !== 'craft') return body;
+  // out past the planets, a Voyager is framed with the whole heliosphere around it, nudged its way
+  const w = sstep(25, 60, T.r), zs = .47*minWH()/mapR(270);
+  return { x: px*(1 - .85*w), y: py*(1 - .85*w), z: Math.exp(Math.log(body.z)*(1 - w) + Math.log(zs)*w) };
+}
+function effCam(){
+  setLens();
+  const e = { x: cam.x, y: cam.y, z: cam.z };
+  if (state.focus && state.f > 0){
+    const fr = focusFrame(state.focus), f = state.f;
+    e.x += (fr.x + adj.x - e.x)*f; e.y += (fr.y + adj.y - e.y)*f;
+    e.z = Math.exp(Math.log(e.z) + (Math.log(fr.z*adj.k) - Math.log(e.z))*f);
+  }
+  return e;
+}
+// move the view so the effective camera becomes P; in a close-up that means adjusting your offset from its framing
+function setEff(P){
+  const E = effCam();
+  if (state.focus && !state.leaving && state.f > .6){
+    const fr = focusFrame(state.focus), f = state.f;
+    adj.x = cam.x + (P.x - cam.x)/f - fr.x; adj.y = cam.y + (P.y - cam.y)/f - fr.y;
+    adj.k = Math.exp(Math.log(cam.z) + (Math.log(P.z) - Math.log(cam.z))/f)/fr.z;
+  } else { cam.x += P.x - E.x; cam.y += P.y - E.y; cam.z *= P.z/E.z; }
+  dirty = true;
+}
+function zoomAt(px, py, z){
+  const E = effCam(), [lo, hi] = zLimits(), nz = clamp(z, lo, hi);
+  const wx = E.x + (px - lastCx)/E.z, wy = E.y + (py - lastCy)/E.z;
+  setEff({ x: wx - (px - lastCx)/nz, y: wy - (py - lastCy)/nz, z: nz });
+}
+function panBy(dx, dy){ const E = effCam(); setEff({ x: E.x - dx/E.z, y: E.y - dy/E.z, z: E.z }); }
+// wheel and button zooms glide toward a target instead of jumping
+let zAnim = null;
+function zoomBy(factor, px, py){
+  const [lo, hi] = zLimits(), k = clamp((zAnim ? zAnim.k : effCam().z)*factor, lo, hi);
+  if (reduced){ zoomAt(px, py, k); return; }
+  zAnim = { k, px, py }; dirty = true;
+}
+const zoomAnchor = () => { const sp = state.focus && !state.leaving && screenOf[state.focus]; return sp ? [sp.x, sp.y] : [lastCx, lastCy]; };
+
+// illustrative populations for the belts and the clouds
+let BELT = [], TROJ = [], KUIP_SEA = [], KUIP_INK = [], HELIO = [], OORT = [];
+function makeDots(){
+  const rand = rng(2024);
+  for (let k = 0; k < 4000; k++){
+    const a = 2.06 + Math.pow(rand(), 1.15)*1.21, e = rand()*.15;
+    BELT.push({ r: a*(1 - e*Math.cos(rand()*TAU)), th: rand()*TAU, n: K_GAUSS/Math.pow(a, 1.5) });
+  }
+  for (let k = 0; k < 700; k++) TROJ.push({ r: 5.2*(1 + (rand() - .5)*.13), off: (k % 2 ? 60 : -60)*DEG + (rand() + rand() + rand() - 1.5)*.38 });
+  for (let k = 0; k < 3600; k++){
+    const u = rand(); let a, e;
+    if (u < .28){ a = 39.4 + (rand() - .5)*.6; e = .05 + rand()*.25; }
+    else if (u < .82){ a = 42 + rand()*5.5; e = rand()*.1; }
+    else { a = 50 + Math.pow(rand(), 2)*60; e = .2 + rand()*.35; }
+    (rand() < .28 ? KUIP_INK : KUIP_SEA).push({ r: a*(1 - e*Math.cos(rand()*TAU)), th: rand()*TAU, n: K_GAUSS/Math.pow(a, 1.5) });
+  }
+  for (let k = 0; k < 1600; k++){ const th = rand()*TAU; HELIO.push({ th, r: (TS_AU + rand()*(HP_AU - TS_AU))*hshape(th) }); }
+  for (let k = 0; k < 4000; k++) OORT.push({ r: 1000*Math.pow(100, Math.pow(rand(), .85)), th: rand()*TAU });
+}
+
+function resize(){
+  const b = stage.getBoundingClientRect();
+  W = Math.max(1, b.width); H = Math.max(1, b.height); dpr = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  wide = matchMedia('(min-width: 960px)').matches;
+  R = (Math.min(W, H)/2 - 34)/1.045; kTrue = R / 50;
+  CTRL = ['seg', 'zoom'].map(id => { const r = $(id).getBoundingClientRect(); return [r.left - b.left - 4, r.top - b.top - 4, r.width + 8, r.height + 8]; });
+  const rand = rng(99); stars = [];
+  const n = Math.round(W * H / 6500);
+  for (let k = 0; k < n; k++) stars.push({ x: rand()*W, y: rand()*H, spark: rand() < .26, s: rand(), warm: rand() < .25 });
+  const T = 160, tile = canvasOf(T, T), tg = tile.getContext('2d'), sr = rng(5);
+  for (let k = 0; k < 1400; k++){ tg.fillStyle = `rgba(0,0,0,${.35 + sr()*.65})`; tg.fillRect(Math.floor(sr()*T), Math.floor(sr()*T), sr() < .8 ? 1 : 2, sr() < .7 ? 1 : 2); }
+  speck = ctx.createPattern(tile, 'repeat');
+  if (speck.setTransform) speck.setTransform(new DOMMatrix().scale(1/dpr));
+  dirty = true;
+}
+new ResizeObserver(resize).observe(stage);
+
+function spark(g, x, y, s){
+  g.beginPath(); g.moveTo(x, y - s);
+  g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s);
+  g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.closePath();
+}
+const setLS = (g, v) => { if ('letterSpacing' in g) g.letterSpacing = v; };
+const MONO = '"DM Mono", ui-monospace, monospace', KRONA = '"Krona One", sans-serif';
+function fmtLight(s){
+  s = Math.round(s);
+  if (s < 3600) return `${Math.floor(s/60)} min ${s % 60} s`;
+  if (s < 172800){ const m = Math.round(s/60); return `${Math.floor(m/60)} h ${m % 60} min`; }
+  if (s < 31557600) return `${(s/86400).toFixed(1)} days`;
+  return `${(s/31557600).toFixed(2)} years`;
+}
+const fmtAU = r => r.toFixed(r < 10 ? 3 : r < 100 ? 2 : 1) + ' AU';
+const fmtKm = r => { const m = r * AU_KM / 1e6; return m >= 1000 ? (m/1000).toFixed(2) + ' billion km' : m.toFixed(1) + ' million km'; };
+const fmtDate = jd => dateOf(jd).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+function drawDial(g, sx, sy, rr, alpha){
+  if (rr > 5 * Math.max(W, H) || rr < 60 || alpha <= 0) return;
+  g.save(); g.globalAlpha = alpha; g.strokeStyle = C.ink; g.fillStyle = C.ink;
+  g.lineWidth = 1; g.beginPath(); g.arc(sx, sy, rr, 0, TAU); g.stroke();
+  g.lineWidth = .6; g.beginPath(); g.arc(sx, sy, rr + 3, 0, TAU); g.stroke();
+  g.lineWidth = 1; g.beginPath();
+  for (let d = 0; d < 360; d += 5){
+    const a = -d * DEG, L = d % 30 === 0 ? 8 : d % 10 === 0 ? 5 : 3, c = Math.cos(a), s = Math.sin(a);
+    g.moveTo(sx + c*(rr + 3), sy + s*(rr + 3)); g.lineTo(sx + c*(rr + 3 + L), sy + s*(rr + 3 + L));
+  }
+  g.stroke();
+  g.font = `500 9.5px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; setLS(g, '0px');
+  for (let d = 0; d < 360; d += 30){
+    const a = -d * DEG, x = sx + Math.cos(a)*(rr + 22), y = sy + Math.sin(a)*(rr + 22);
+    if (CTRL.some(q => x + 18 > q[0] && x - 18 < q[0] + q[2] && y + 7 > q[1] && y - 7 < q[1] + q[3])) continue;
+    g.fillText(d === 0 ? '0° γ' : d + '°', x, y);
+  }
+  g.restore();
+}
+function dots(g, set, ang, rad, sun, z, size, color, alpha){
+  if (alpha <= .01) return;
+  g.globalAlpha = alpha; g.fillStyle = color; g.beginPath();
+  for (const d of set){
+    const th = ang(d), rr = mapR(rad(d))*z, x = sun[0] + Math.cos(th)*rr, y = sun[1] - Math.sin(th)*rr;
+    if (x < -2 || y < -2 || x > W + 2 || y > H + 2) continue;
+    g.rect(x - size/2, y - size/2, size, size);
+  }
+  g.fill(); g.globalAlpha = 1;
+}
+// is any part of the ring between r0 and r1 (px, around the Sun) inside the view?
+function ringSeen(sun, r0, r1){
+  const far = Math.max(Math.hypot(sun[0], sun[1]), Math.hypot(W - sun[0], sun[1]), Math.hypot(sun[0], H - sun[1]), Math.hypot(W - sun[0], H - sun[1]));
+  const nx = clamp(sun[0], 0, W) - sun[0], ny = clamp(sun[1], 0, H) - sun[1], near = Math.hypot(nx, ny);
+  return r1 >= near && r0 <= far;
+}
+function wash(g, sun, r0, r1, color, alpha){
+  if (alpha <= .01 || r1 - r0 < 1 || !ringSeen(sun, r0, r1)) return;
+  g.globalAlpha = alpha; g.fillStyle = color; g.beginPath();
+  g.arc(sun[0] + .8, sun[1] + .5, r1, 0, TAU); g.arc(sun[0] + .8, sun[1] + .5, Math.max(0, r0), 0, TAU, true);
+  g.fill(); g.globalAlpha = 1;
+}
+
+function render(){
+  const g = ctx;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  if (!BY.earth.pos) return;
+  const E = effCam(), t = state.t, fMax = Math.max(state.f, state.pf), fid = state.focus, FT = fid ? BY[fid] : null;
+  const shift = wide && fid ? (CARD_W + 16) / 2 * fMax : 0;
+  const cx = W/2 - shift, cy = H/2;
+  lastCx = cx; lastCy = cy;
+  const toS = (x, y) => [cx + (x - E.x)*E.z, cy + (y - E.y)*E.z];
+  const sOf = p => { const w = worldOf(p); return toS(w[0], w[1]); };
+  const zs = clamp(Math.pow(E.z, .35), .55, 6), mw = minWH();
+  const far = t > .5 ? sstep(.04, .15, E.z) : 1;
+  const sunS = toS(0, 0), sr = r => mapR(r)*E.z;
+  const polar = (th, r) => { const rr = sr(r); return [sunS[0] + Math.cos(th)*rr, sunS[1] - Math.sin(th)*rr]; };
+  lastSun = sunS; lastZ = E.z; screenOf = {}; hot = [];
+  const pairs = [[fid, state.f], [state.prev, state.pf]];
+  const fOf = id => Math.max(fid === id ? state.f : 0, state.prev === id ? state.pf : 0);
+  // a close-up brings forward its own neighbourhood: regions it names, bodies within its range
+  const emphR = id => { let v = fOf(id); for (const [k, w] of pairs) if (k && BY[k].with && BY[k].with.includes(id)) v = Math.max(v, w); return v; };
+  const member = b => { let v = 0; for (const [k, w] of pairs){ const T = k && BY[k]; if (T && ((T.near && b.r >= T.near[0] && b.r <= T.near[1]) || (T.with && T.with.includes(b.id)))) v = Math.max(v, w); } return v; };
+  const emph = b => Math.max(fOf(b.id), member(b));
+  const dimBy = v => 1 - .72*Math.max(0, fMax - v);
+  const appear = sstep(.3, .8, state.draw);
+  const regA = id => appear*(layers.belts ? 1 : emphR(id))*dimBy(emphR(id));
+  // a lens squeezes everything outside its region, so the bodies out there are drawn smaller too
+  const lensAmt = Math.max(LW[1], LW[3]), shrink = e => 1 - .6*lensAmt*(1 - e);
+
+  g.globalAlpha = .7;
+  for (const s of stars){
+    if (s.spark){ spark(g, s.x, s.y, 2.5 + s.s*4.5); g.fillStyle = s.warm ? C.sun : C.ink; g.fill(); if (s.warm){ g.lineWidth = .8; g.strokeStyle = C.ink; g.stroke(); } }
+    else { g.beginPath(); g.arc(s.x, s.y, .5 + s.s*1.1, 0, TAU); g.fillStyle = C.ink; g.fill(); }
+  }
+  g.globalAlpha = 1;
+  const dialR = R*1.045*E.z;
+  drawDial(g, sunS[0], sunS[1], dialR, sstep(0, .5, state.draw) * (1 - .6*fMax) * .85);
+
+  // the Oort cloud, the heliosphere, the Kuiper belt, the asteroid belt and the Trojans
+  const days = JD - JD2000, jl = BY.jupiter.lon*DEG;
+  const oBase = layers.belts ? (t > .5 ? .8 : .45 + .4*sstep(1, .5, E.z)) : 0, oe = emphR('oort');
+  oortA = appear*Math.max(oBase, oe)*dimBy(oe);
+  wash(g, sunS, sr(1000), sr(100000), C['paper-deep'], .55*appear*oe);
+  dots(g, OORT, d => d.th, d => d.r, sunS, E.z, 1.25 + .45*oe, C['ink-soft'], (.75 + .2*oe)*oortA);
+  const ha = regA('helio'), he = emphR('helio');
+  if (ha > .01 && ringSeen(sunS, sr(TS_AU), sr(HP_AU*1.75))){
+    dots(g, HELIO, d => d.th, d => d.r, sunS, E.z, 1.3 + .3*he, C.coral, (.75 + .2*he)*ha);
+    const shape = (au, dash, lw, alpha) => {
+      g.beginPath();
+      for (let k = 0; k <= 180; k++){ const th = k/180*TAU, p = polar(th, au*hshape(th)); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+      g.setLineDash(dash); g.lineWidth = lw; g.strokeStyle = C.coral; g.globalAlpha = alpha; g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    };
+    shape(TS_AU, [4, 3], 1 + .3*he, ha);
+    shape(HP_AU, [], 1.6 + .4*he, ha);
+  }
+  const ka = regA('kuiper');
+  if (ka > .01){
+    wash(g, sunS, sr(30), sr(50), C['sea-pale'], .55*ka*(1 - .4*t));
+    dots(g, KUIP_SEA, d => d.th + d.n*days, d => d.r, sunS, E.z, 1.8, C['sea-deep'], ka);
+    dots(g, KUIP_INK, d => d.th + d.n*days, d => d.r, sunS, E.z, 1.2, C.ink, .6*ka);
+  }
+  const ba = regA('belt');
+  if (ba > .01){
+    wash(g, sunS, sr(2.06), sr(3.27), C['paper-deep'], .65*ba);
+    dots(g, BELT, d => d.th + d.n*days, d => d.r, sunS, E.z, 1.25, C.ink, .62*ba);
+  }
+  const ta = regA('trojans'), te = emphR('trojans');
+  dots(g, TROJ, d => jl + d.off, d => d.r, sunS, E.z, 1.35 + .45*te, C.ink, (.7 + .2*te)*ta);
+  // hovering a region outlines it
+  if (isRegion(state.hover) && fMax < .5){
+    const H0 = BY[state.hover];
+    g.setLineDash([2, 4]); g.lineWidth = 1.2; g.strokeStyle = C.ink; g.globalAlpha = .8;
+    if (H0.id === 'trojans'){ for (const off of [60, -60]){ const a = -(jl + off*DEG); for (const r of [4.75, 5.65]){ g.beginPath(); g.arc(sunS[0], sunS[1], sr(r), a - .5, a + .5); g.stroke(); } } }
+    else if (H0.id === 'helio'){ g.beginPath(); for (let k = 0; k <= 180; k++){ const th = k/180*TAU, p = polar(th, (HP_AU + 4)*hshape(th)); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); }
+    else for (const r of [H0.r0, H0.r1]){ g.beginPath(); g.arc(sunS[0], sunS[1], sr(r), 0, TAU); g.stroke(); }
+    g.setLineDash([]); g.globalAlpha = 1;
+  }
+
+  // orbits, traced from each body's position on first load
+  for (const b of BODIES){
+    if (!visible(b)) continue;
+    const pr = clamp(state.draw*1.45 - b.delay, 0, 1);
+    if (pr <= 0) continue;
+    const pts = b.orb, n = pts.length, closed = b.ecc < 1, cnt = closed ? Math.max(2, Math.round(pr*n)) : Math.round(pr*(n - 1));
+    g.beginPath();
+    for (let k = 0; k <= cnt; k++){
+      const s = sOf(closed ? pts[(b.start + k) % n] : pts[k]);
+      k ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]);
+    }
+    const on = b.id === fid, d = dimBy(emph(b));
+    if (b.kind === 'planet'){ g.strokeStyle = C.ink; g.lineWidth = on ? 1.5 : 1; g.globalAlpha = on ? .9 : .7*d; }
+    else if (b.kind === 'dwarf'){ g.strokeStyle = C.ink; g.setLineDash([1.2, 3]); g.lineWidth = on ? 1.5 : 1.1; g.globalAlpha = on ? .9 : .6*d; }
+    else { g.strokeStyle = C.coral; g.setLineDash([5, 4]); g.lineWidth = on ? 1.6 : 1.2; g.globalAlpha = on ? .95 : .75*d; }
+    g.stroke(); g.setLineDash([]);
+  }
+  g.globalAlpha = 1;
+
+  // the Voyagers' paths: the way out always, the whole Grand Tour when they are in view
+  for (const c of CRAFT){
+    if (!c.trail || !visible(c)) continue;
+    const e = emph(c), P = c.trail.pts, line = (from, to, alpha) => {
+      if (alpha <= .01 || to - from < 1) return;
+      g.beginPath(); for (let k = from; k <= to; k++){ const s = sOf(P[k]); k > from ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); }
+      g.setLineDash([4, 3]); g.lineWidth = e > .5 ? 1.4 : 1; g.strokeStyle = C.ink; g.globalAlpha = alpha; g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    };
+    line(0, Math.min(c.trail.out, P.length - 1), appear*.8*e);
+    line(c.trail.out, P.length - 1, appear*(.35*dimBy(e) + .55*e));
+  }
+
+  // the Sun
+  const rc0 = Math.max(3, (.05 + (.02 - .05)*t) * R * zs) * (.55 + .45*sstep(0, .3, state.draw)) * (1 - .45*lensAmt);
+  const rc = rc0 + (.1*mw - rc0)*fOf('sun');
+  screenOf.sun = { x: sunS[0], y: sunS[1], r: rc, ext: rc*1.3 };
+  const drawSun = () => {
+    drawSprite(g, sunFor(rc*dpr), sunS[0], sunS[1], rc, 0, 1);
+    if (state.hover === 'sun' && fMax < .5){ g.setLineDash([1.5, 3.5]); g.lineWidth = 1.2; g.strokeStyle = C.ink; g.beginPath(); g.arc(sunS[0], sunS[1], rc*2.5, 0, TAU); g.stroke(); g.setLineDash([]); }
+  };
+  if (fid !== 'sun') drawSun();
+
+  // planets, dwarf planets, comets and spacecraft
+  const items = [];
+  for (const b of [...BODIES, ...CRAFT]){
+    if (!b.pos || !visible(b)) continue;
+    const s = sOf(b.pos), fi = fOf(b.id), e = emph(b);
+    const pop = sstep(.55, 1, clamp(state.draw*1.45 - b.delay, 0, 1));
+    const base = (b.kind === 'comet' ? 2.3 : b.kind === 'craft' ? 3*zs : Math.max(b.kind === 'planet' ? 2.6 : 2, b.size*R) * zs * (1 - .42*t)) * shrink(e);
+    // zooming out of a close-up shrinks its subject with the view
+    const big = b.close*mw*(b.id === fid ? Math.pow(Math.min(1, adj.k), .6) : 1);
+    const r = (base + (big - base)*fi) * pop;
+    const ext = b.kind === 'comet' ? Math.max(r*1.6, 5) : b.kind === 'craft' ? r*2.6 : r*(b.ext || 1);
+    const it = { b, x: s[0], y: s[1], r, ext, fi, e, alpha: fi > 0 ? 1 : dimBy(e) * (e > 0 ? 1 : far) };
+    screenOf[b.id] = it; items.push(it);
+  }
+  items.sort((p, q) => p.fi - q.fi);
+  for (const it of items){
+    const { b, x, y, r, alpha } = it;
+    if (r < .3 || x < -it.ext*3 || x > W + it.ext*3 || y < -it.ext*3 || y > H + it.ext*3) continue;
+    const rot = Math.atan2(sunS[1] - y, sunS[0] - x) - Math.PI;
+    if (alpha <= .01) continue;
+    if (b.kind === 'planet' || b.kind === 'dwarf') drawSprite(g, spriteFor(b, r*dpr), x, y, r, rot, alpha);
+    else if (b.kind === 'craft') drawCraft(g, x, y, r, rot, alpha);
+    else {
+      const act = activity(b);
+      if (r < 10){
+        g.save(); g.translate(x, y); g.rotate(rot);
+        if (act > .02){
+          const L = 8 + 30*act;
+          g.globalAlpha = alpha*act; g.lineCap = 'round';
+          g.strokeStyle = C['sun-deep']; g.lineWidth = 2.4; g.beginPath(); g.moveTo(r, 0); g.quadraticCurveTo(L*.5, -L*.1, L*.95, -L*.28); g.stroke();
+          g.strokeStyle = C['sea-deep']; g.lineWidth = 1.1; g.beginPath(); g.moveTo(r, 0); g.lineTo(L*1.1, 0); g.stroke();
+        }
+        g.globalAlpha = alpha; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = C.paper; g.fill(); g.lineWidth = 1.2; g.strokeStyle = C.ink; g.stroke();
+        g.restore();
+      } else {
+        const sp = cometSprites(b);
+        if (act > .02) drawSprite(g, sp.tail, x, y, r, rot, alpha*act);
+        drawSprite(g, sp.nuc, x, y, r, rot, alpha);
+      }
+    }
+    if (state.hover === b.id && fMax < .5){
+      g.setLineDash([1.5, 3.5]); g.lineWidth = 1.2; g.strokeStyle = C.ink;
+      g.beginPath(); g.arc(x, y, it.ext + 6, 0, TAU); g.stroke(); g.setLineDash([]);
+    }
+  }
+  if (fid === 'sun') drawSun();
+
+  /* ----- type: every label is placed where it fits, and every label that names something can be clicked ----- */
+  const right = wide && fid ? W - CARD_W - 36 : W - 6;
+  const boxes = [...CTRL, [sunS[0] - rc*1.9, sunS[1] - rc*1.9, rc*3.8, rc*3.8]];
+  for (const it of items) if (it.r > .3 && it.alpha > .45) boxes.push([it.x - it.ext, it.y - it.ext, it.ext*2, it.ext*2]);
+  if (dialR >= 60 && dialR < 5*Math.max(W, H)) for (let d = 0; d < 360; d += 30){ const a = -d*DEG; boxes.push([sunS[0] + Math.cos(a)*(dialR + 22) - 20, sunS[1] + Math.sin(a)*(dialR + 22) - 7, 40, 14]); }
+  const fits = b => b[0] >= 4 && b[0] + b[2] <= right && b[1] >= 4 && b[1] + b[3] <= H - 4 && !boxes.some(q => b[0] < q[0] + q[2] && b[0] + b[2] > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1]);
+  const link = (box, id) => { if (id) hot.push({ x: box[0], y: box[1], w: box[2], h: box[3], id }); };
+  // a label printed on a slip of paper
+  const slip = (text, x, y, align, id, alpha, font = `500 9.5px ${MONO}`, ls = '1px') => {
+    if (alpha < .03) return null;
+    g.font = font; setLS(g, ls);
+    const w = g.measureText(text).width, x0 = align === 'center' ? x - w/2 : align === 'left' ? x : x - w, box = [x0 - 5, y - 8, w + 10, 16];
+    if (!fits(box)){ setLS(g, '0px'); return null; }
+    boxes.push(box); link(box, id);
+    g.globalAlpha = alpha; g.fillStyle = C.paper; g.fillRect(...box);
+    g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x0, y + .5);
+    if (id && state.hover === id) g.fillRect(x0, y + 6, w, 1);
+    setLS(g, '0px'); g.globalAlpha = 1;
+    return box;
+  };
+  // a slip that rides a ring around the Sun, at the first angle where it fits
+  const ringSlip = (text, au, angles, id, alpha, center) => {
+    for (const a of angles){
+      const rr = (typeof au === 'function' ? sr(au(a)) : sr(au)), x = sunS[0] + Math.cos(a)*rr, y = sunS[1] + Math.sin(a)*rr;
+      const align = center || Math.abs(Math.cos(a)) < .35 ? 'center' : Math.cos(a) >= 0 ? 'left' : 'right';
+      if (slip(text, x + (align === 'center' ? 0 : align === 'left' ? 6 : -6), y, align, id, alpha)) return true;
+    }
+    return false;
+  };
+  const nameBlock = (name, sub, x, tops) => {
+    const fs = Math.round(clamp(mw*.065, 24, 40));
+    g.font = `${fs}px Federant, Georgia, serif`; const w1 = g.measureText(name.toUpperCase()).width;
+    g.font = `500 10px ${MONO}`; setLS(g, '1.4px'); const w2 = g.measureText(sub).width; setLS(g, '0px');
+    const w = Math.max(w1, w2) + 12, h = fs + 24, xc = clamp(x, w/2 + 6, right - w/2);
+    for (const top of tops){
+      const box = [xc - w/2, top, w, h];
+      if (!fits(box)) continue;
+      boxes.push(box);
+      g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round'; g.strokeStyle = C.paper;
+      g.font = `${fs}px Federant, Georgia, serif`; g.lineWidth = 6; g.strokeText(name.toUpperCase(), xc, top); g.fillStyle = C.coral; g.fillText(name.toUpperCase(), xc, top);
+      g.font = `500 10px ${MONO}`; setLS(g, '1.4px'); g.lineWidth = 4; g.strokeText(sub, xc, top + fs + 6); g.fillStyle = C.ink; g.fillText(sub, xc, top + fs + 6); setLS(g, '0px');
+      return box;
+    }
+    return null;
+  };
+  const RING_ANGLES = [-.3, -.55, -.8, -1.05, .3, .55, .8, 1.05, -1.57, 1.57, -1.35, 1.35, -2.85, -2.6, -2.35, 2.85, 2.6];
+  const nameFs = Math.round(clamp(mw*.065, 24, 40)), nameTops = top => top ? [12, H - nameFs - 34] : [H - nameFs - 34, 12];
+  const fa = fid && !state.leaving ? state.f : fid ? state.f : 0;
+
+  // 1. the close-up's own furniture comes first, so the rest of the type makes room for it
+  if (FT && fa > .01){
+    g.globalAlpha = fa; g.strokeStyle = C.ink; g.fillStyle = C.ink;
+    const lens = lensOf(FT), lensW = lens ? lens.w : 0;
+    if (FT.kind === 'sun'){
+      const ring = rc*3.2;
+      g.setLineDash([1.5, 4]); g.lineWidth = 1.2; g.beginPath(); g.arc(sunS[0], sunS[1], ring, 0, TAU); g.stroke(); g.setLineDash([]);
+      nameBlock('The Sun', 'LIGHT REACHES EARTH IN ' + fmtLight(BY.earth.r*AU_LIGHT_S).toUpperCase(), sunS[0], [sunS[1] + rc*2.3 + 6]);
+      g.font = `500 9.5px ${MONO}`; setLS(g, '1.4px'); g.textBaseline = 'middle';
+      for (const p of PLANETS){
+        const sp = screenOf[p.id]; if (!sp) continue;
+        const a = Math.atan2(sp.y - sunS[1], sp.x - sunS[0]), c = Math.cos(a), s = Math.sin(a), x = sunS[0] + c*ring, y = sunS[1] + s*ring;
+        g.globalAlpha = fa; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fillStyle = C[p.base]; g.fill(); g.lineWidth = 1.2; g.strokeStyle = C.ink; g.stroke();
+        const txt = p.name.toUpperCase(), w = g.measureText(txt).width, ex = x + c*(12 + w), ey = y + s*(12 + w);
+        if (ex < 8 || ex > right - 4 || ey < 8 || ey > H - 8) continue;
+        g.save(); g.translate(x + c*12, y + s*12); const flip = c < 0; g.rotate(flip ? a + Math.PI : a); g.textAlign = flip ? 'right' : 'left';
+        g.fillStyle = C.ink; g.fillText(txt, 0, 0); if (state.hover === p.id) g.fillRect(flip ? -w : 0, 6, w, 1); g.restore();
+        link([Math.min(x, ex) - 7, Math.min(y, ey) - 8, Math.abs(ex - x) + 14, Math.abs(ey - y) + 16], p.id);
+      }
+      setLS(g, '0px');
+    } else if (FT.kind === 'region'){
+      // rings at the region's landmarks
+      g.setLineDash([3, 4]); g.lineWidth = 1;
+      for (const m of FT.marks || []) if (m.ring){ g.beginPath(); g.arc(sunS[0], sunS[1], sr(m.au), 0, TAU); g.stroke(); }
+      g.setLineDash([]);
+      nameBlock(FT.name, FT.sub, sunS[0], nameTops(FT.nameTop));
+      if (FT.id === 'helio'){
+        // the interstellar wind blows in against the nose, in parallel streams beside Voyager 1's path
+        const ux = Math.cos(NOSE), uy = -Math.sin(NOSE), px = -uy, py = ux, hp = sr(HP_AU), d0 = hp + 14, L = clamp(hp*.28, 30, 70);
+        g.lineWidth = 1.3; g.strokeStyle = C.ink; g.fillStyle = C.ink;
+        for (const o of [-.3, .3, .6]){
+          const bx = sunS[0] + ux*(d0 + L) + px*o*hp, by = sunS[1] + uy*(d0 + L) + py*o*hp, tx = sunS[0] + ux*d0 + px*o*hp, ty = sunS[1] + uy*d0 + py*o*hp;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(tx, ty); g.stroke();
+          g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + ux*9 - px*4, ty + uy*9 - py*4); g.lineTo(tx + ux*9 + px*4, ty + uy*9 + py*4); g.closePath(); g.fill();
+        }
+        const wx = sunS[0] + ux*(d0 + L + 14) + px*.3*hp, wy = sunS[1] + uy*(d0 + L + 14) + py*.3*hp;
+        g.globalAlpha = 1; slip('INTERSTELLAR WIND', wx, wy, 'center', null, fa); g.globalAlpha = fa; g.strokeStyle = C.ink; g.fillStyle = C.ink;
+      }
+    } else if (FT.pos){
+      const sp = screenOf[fid];
+      if (sp){
+        const dx = sunS[0] - sp.x, dy = sunS[1] - sp.y, d = Math.hypot(dx, dy) || 1, ux = dx/d, uy = dy/d;
+        const ring = FT.kind === 'comet' ? sp.r*2.4 : sp.ext*1.14, a0 = ring + 4, a1 = d - rc*2.35;
+        g.setLineDash([1.5, 4]); g.lineWidth = 1.2; g.beginPath(); g.arc(sp.x, sp.y, ring, 0, TAU); g.stroke();
+        if (a1 > a0 + 40 && lensW < .5){
+          g.setLineDash([5, 5]); g.beginPath(); g.moveTo(sp.x + ux*(a0 + 8), sp.y + uy*(a0 + 8)); g.lineTo(sp.x + ux*a1, sp.y + uy*a1); g.stroke();
+          const tx = sp.x + ux*a0, ty = sp.y + uy*a0;
+          g.setLineDash([]); g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + ux*9 - uy*4, ty + uy*9 + ux*4); g.lineTo(tx + ux*9 + uy*4, ty + uy*9 - ux*4); g.closePath(); g.fill();
+        }
+        g.setLineDash([]);
+        const sub = FT.kind === 'craft' ? 'RADIO SIGNALS TAKE ' + fmtLight(distEarth(FT)*AU_LIGHT_S).toUpperCase() + ' TO REACH EARTH'
+          : FT.kind === 'comet' && activity(FT) < .05 ? 'TOO FAR FROM THE SUN TO GROW A TAIL'
+          : 'SUNLIGHT TAKES ' + fmtLight(FT.r*AU_LIGHT_S).toUpperCase();
+        if (lensW > .5) nameBlock(FT.name, sub, sunS[0], nameTops(true));
+        else nameBlock(FT.name, sub, sp.x, [sp.y + ring + 12, sp.y - ring - 12 - nameFs - 24]);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // 2. names of bodies: everything in the overview, and the neighbours of a region in its close-up; planets and Voyagers first, then the regions, then the small bodies
+  const rank = { planet: 0, craft: 1, dwarf: 2, comet: 3 };
+  const bodyNames = kinds => {
+    for (const it of [...items].sort((p, q) => rank[p.b.kind] - rank[q.b.kind])){
+      const b = it.b;
+      if (!kinds.includes(b.kind) || b.id === fid || it.r < .3) continue;
+      const a = sstep(.6, 1, state.draw) * Math.max(1 - fMax, member(b)) * (member(b) > 0 ? 1 : far);
+      if (a < .05) continue;
+      const txt = (b.label || b.name).toUpperCase();
+      g.font = b.kind === 'planet' ? `500 10px ${MONO}` : `400 9px ${MONO}`; setLS(g, b.kind === 'planet' ? '1.5px' : '1.1px');
+      const w = g.measureText(txt).width;
+      let box = [it.x + it.ext + 7, it.y - 7, w, 14];
+      if (!fits(box)){ box = [it.x - it.ext - 7 - w, it.y - 7, w, 14]; if (!fits(box)){ setLS(g, '0px'); continue; } }
+      boxes.push(box); link([box[0] - 3, box[1] - 2, box[2] + 6, box[3] + 4], b.id);
+      g.globalAlpha = a * (state.hover === b.id ? 1 : b.kind === 'planet' ? .85 : .8);
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.save(); g.strokeStyle = C.paper; g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeText(txt, box[0], it.y); g.restore();
+      g.fillStyle = b.kind === 'planet' || b.kind === 'craft' ? C.ink : C['ink-soft'];
+      g.fillText(txt, box[0], it.y);
+      if (state.hover === b.id) g.fillRect(box[0], it.y + 6, w, 1);
+      setLS(g, '0px');
+    }
+    g.globalAlpha = 1;
+  };
+  bodyNames(['planet', 'craft']);
+
+  // 3. names of the regions, in the overview
+  const la = (1 - fMax) * sstep(.6, 1, state.draw);
+  if (la > .02 && layers.belts){
+    const band = (text, id, r0, r1, angles) => {
+      if (r1 - r0 < 4) return;
+      const rads = [Math.min((r0 + r1)/2, Math.max(r0 + 14, .4*Math.min(W, H))), r0 + 12, (r0 + r1)/2];
+      for (const rad of rads) for (const a of angles){
+        if (rad < 30) continue;
+        if (slip(text, sunS[0] + Math.cos(a)*rad, sunS[1] + Math.sin(a)*rad, 'center', id, la, `400 8.5px ${KRONA}`, '1.4px')) return;
+      }
+    };
+    band('ASTEROID BELT', 'belt', sr(2.06), sr(3.27), [1.95, 2.3, 1.6, 2.65, 1.25, -1.9, -2.3]);
+    for (const off of [60, -60]){ const p = polar(jl + off*DEG, 5.2); slip('TROJANS', p[0], p[1], 'center', 'trojans', la*.9, `400 7.5px ${KRONA}`, '1.2px'); }
+    band('KUIPER BELT', 'kuiper', sr(30), sr(50), [1.15, .8, 1.5, .45, 1.85, -1.2, -.8]);
+    ringSlip('HELIOPAUSE', a => (HP_AU - 6)*hshape(-a), [Math.PI/2 + .3, Math.PI/2 - .3, -Math.PI/2 + .3, -Math.PI/2 - .3, .2, Math.PI - .2], 'helio', la, true) ||
+      false;
+    if (oortA > .15) band('OORT CLOUD', 'oort', sr(1000), sr(100000), [-2.5, -.65, 2.5, .65, Math.PI, 0, -Math.PI/2, Math.PI/2]);
+  }
+
+  bodyNames(['dwarf', 'comet']);
+
+  // 4. the close-up's annotations, fitted around everything else
+  if (FT && fa > .01){
+    if (FT.kind === 'region'){
+      for (const m of FT.marks || []) ringSlip(m.text, m.au, m.ring ? RING_ANGLES : [-.6, -.9, .6, .9, -2.5, 2.5, -1.3, 1.3], m.id, fa, !m.ring);
+      if (FT.id === 'belt' || FT.id === 'trojans'){
+        for (const off of [60, -60]){ const p = polar(jl + off*DEG, 5.2); slip(off > 0 ? 'AHEAD OF JUPITER · GREEK CAMP' : 'BEHIND JUPITER · TROJAN CAMP', p[0], p[1], 'center', 'trojans', fa); }
+      }
+      if (FT.id === 'helio'){
+        ringSlip('TERMINATION SHOCK', a => TS_AU*hshape(-a), [-.5, -.8, .5, .8, -2.5, 2.5], null, fa);
+        ringSlip('HELIOPAUSE', a => HP_AU*hshape(-a), [-.35, -.65, .35, .65, -2.7, 2.7], null, fa);
+        ringSlip('HELIOSHEATH', a => (TS_AU + HP_AU)/2*hshape(-a), [-.15, .15, -2.9, 2.9, -1.1, 1.1], null, fa, true);
+        ringSlip('INTERSTELLAR SPACE', a => 1.5*HP_AU*hshape(-a), [-.3, .3, -2.8, 2.8, -1, 1], null, fa, true);
+        ringSlip('KUIPER BELT', () => 40, [-.6, .6, -2.5, 2.5, Math.PI/2, -Math.PI/2], 'kuiper', fa, true);
+        for (const c of CRAFT) if (c.pos) for (const [jd, what, when] of c.cross) if (what === 'HELIOPAUSE' && JD >= jd){
+          const s = sOf(craftAt(c, jd));
+          g.globalAlpha = fa; g.fillStyle = C.ink; g.beginPath(); g.arc(s[0], s[1], 3.5, 0, TAU); g.fill(); g.globalAlpha = 1;
+          slip(`${c.name.toUpperCase()} CROSSED · ${when}`, s[0] + (s[0] > sunS[0] ? 8 : -8), s[1], s[0] > sunS[0] ? 'left' : 'right', c.id, fa);
+        }
+      }
+      if (FT.id === 'oort' && BY.voyager1.pos){
+        // Voyager 1's road ahead, out to the cloud's inner edge
+        const v = BY.voyager1, a = sOf(v.pos), b = sOf(v.dir.map(q => q*Math.max(1000, v.r*1.2))), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L;
+        g.globalAlpha = fa; g.setLineDash([2, 4]); g.lineWidth = 1.3; g.strokeStyle = C.ink; g.beginPath(); g.moveTo(...a); g.lineTo(b[0] - ux*6, b[1] - uy*6); g.stroke(); g.setLineDash([]);
+        g.fillStyle = C.ink; g.beginPath(); g.moveTo(...b); g.lineTo(b[0] - ux*9 - uy*4, b[1] - uy*9 + ux*4); g.lineTo(b[0] - ux*9 + uy*4, b[1] - uy*9 - ux*4); g.closePath(); g.fill(); g.globalAlpha = 1;
+        const yrs = v.r < 1000 ? ` · ABOUT ${Math.round((1000 - v.r)/v.v/10)*10} YEARS AWAY` : '';
+        slip('VOYAGER 1' + yrs, b[0] + ux*10, b[1] + uy*14, Math.abs(ux) < .35 ? 'center' : ux > 0 ? 'left' : 'right', 'voyager1', fa);
+      }
+    }
+    if (FT.kind === 'craft' && FT.pos){
+      for (const w of FT.wp) if (w.id && JD >= w.jd){
+        const s = sOf(w.pos);
+        g.globalAlpha = fa; g.beginPath(); g.arc(s[0], s[1], 3.5, 0, TAU); g.fillStyle = C.paper; g.fill(); g.lineWidth = 1.2; g.strokeStyle = C.ink; g.stroke(); g.globalAlpha = 1;
+        slip(w.label, s[0] + 7, s[1], 'left', w.id, fa) || slip(w.label, s[0] - 7, s[1], 'right', w.id, fa);
+      }
+      for (const [jd, what, when] of FT.cross) if (JD >= jd){
+        const s = sOf(craftAt(FT, jd));
+        g.globalAlpha = fa; g.fillStyle = C.coral; g.beginPath(); g.arc(s[0], s[1], 3.5, 0, TAU); g.fill(); g.lineWidth = 1; g.strokeStyle = C.ink; g.stroke(); g.globalAlpha = 1;
+        const lx = s[0] > sunS[0] ? 1 : -1;
+        const txt = `${what} · ${when}`;
+        slip(txt, s[0] + 8*lx, s[1], lx > 0 ? 'left' : 'right', 'helio', fa) || slip(txt, s[0] - 8*lx, s[1], lx > 0 ? 'right' : 'left', 'helio', fa)
+          || slip(txt, s[0] + 8*lx, s[1] - 14, lx > 0 ? 'left' : 'right', 'helio', fa) || slip(txt, s[0] - 8*lx, s[1] + 14, lx > 0 ? 'right' : 'left', 'helio', fa);
+      }
+    }
+  }
+
+  // ink doesn't cover perfectly: knock paper-coloured specks out of everything printed
+  if (speck){ g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .55; g.fillStyle = speck; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  updateScaleNote(E.z);
+}
+
+/* ---------- motion ---------- */
+const tweens = [];
+const ease = x => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2;
+function tween(obj, key, to, ms, done){
+  for (let k = tweens.length - 1; k >= 0; k--) if (tweens[k].obj === obj && tweens[k].key === key) tweens.splice(k, 1);
+  dirty = true;
+  if (reduced || !ms){ obj[key] = to; if (done) done(); return; }
+  tweens.push({ obj, key, from: obj[key], to, ms, t0: performance.now(), done, log: key === 'z' || key === 'k' });
+}
+const stopTweens = obj => { for (let k = tweens.length - 1; k >= 0; k--) if (tweens[k].obj === obj) tweens.splice(k, 1); };
+const stopCam = () => { stopTweens(cam); stopTweens(adj); zAnim = null; };
+let lastT = 0, lastUI = 0;
+function loop(now){
+  const dt = lastT ? Math.min(.1, (now - lastT)/1000) : 0; lastT = now;
+  if (state.play){
+    let jd = JD + state.play * (+$('t-speed').value) * dt;
+    if (jd <= JD_MIN || jd >= JD_MAX){ jd = clamp(jd, JD_MIN, JD_MAX); setPlay(0); }
+    JD = jd; live = false; compute(JD); dirty = true;
+    if (now - lastUI > 150){ lastUI = now; updateUI(); }
+  }
+  if (tweens.length){
+    for (let k = tweens.length - 1; k >= 0; k--){
+      const tw = tweens[k], p = Math.min(1, (now - tw.t0) / tw.ms), e = tw.key === 'draw' ? p : ease(p);
+      tw.obj[tw.key] = tw.log ? Math.exp(Math.log(tw.from) + (Math.log(tw.to) - Math.log(tw.from))*e) : tw.from + (tw.to - tw.from)*e;
+      if (p >= 1){ tweens.splice(k, 1); if (tw.done) tw.done(); }
+    }
+    dirty = true;
+  }
+  if (zAnim && dt > 0){
+    const z = effCam().z, step = 1 - Math.exp(-dt*14);
+    let nz = Math.exp(Math.log(z) + (Math.log(zAnim.k) - Math.log(z))*step);
+    if (Math.abs(Math.log(zAnim.k/nz)) < .004) nz = zAnim.k;
+    const a = zAnim; if (nz === a.k) zAnim = null;
+    zoomAt(a.px, a.py, nz);
+  }
+  if (dirty){ dirty = false; render(); }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- close-ups ---------- */
+const card = $('card');
+function focus(id){
+  if (!BY[id] || (id === state.focus && !state.leaving)) return;
+  const T = BY[id];
+  if (T.kind === 'sun') sunFor(999);
+  else if (T.kind === 'planet' || T.kind === 'dwarf') spriteFor(T, 999);
+  else if (T.kind === 'comet') cometSprites(T);
+  clearTimeout(tapTimer); zAnim = null;
+  const E = effCam();
+  if (!state.focus) home = { x: cam.x, y: cam.y, z: cam.z };
+  else { state.prev = state.focus; state.pf = state.f; tween(state, 'pf', 0, 900, () => { state.prev = null; }); cam.x = E.x; cam.y = E.y; cam.z = E.z; }
+  stopTweens(adj); adj.x = 0; adj.y = 0; adj.k = 1;
+  state.leaving = false; state.focus = id; state.f = 0; tween(state, 'f', 1, 1050);
+  stage.classList.add('focused', 'engaged');
+  fillCard(id); card.hidden = false;
+  document.querySelectorAll('#ix-body tr[data-id]').forEach(tr => tr.classList.toggle('on', tr.dataset.id === id));
+}
+function unfocus(){
+  if (!state.focus || state.leaving) return;
+  zAnim = null; state.leaving = true;
+  cam.x = home.x; cam.y = home.y; cam.z = home.z;
+  card.hidden = true; stage.classList.remove('focused'); stage.classList.toggle('engaged', engaged);
+  document.querySelectorAll('#ix-body tr.on').forEach(tr => tr.classList.remove('on'));
+  tween(state, 'f', 0, 900, () => { state.focus = null; state.leaving = false; adj.x = 0; adj.y = 0; adj.k = 1; });
+}
+const dl = rows => rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+const stepSeq = (id, d) => SEQ[(SEQ.indexOf(id) + d + SEQ.length) % SEQ.length];
+function nowRows(T){
+  if (T.kind === 'sun'){
+    const e = BY.earth;
+    return [['From Earth', fmtAU(e.r)], ['', fmtKm(e.r)], ['Light reaches Earth in', fmtLight(e.r*AU_LIGHT_S)], ['Light reaches Neptune in', fmtLight(BY.neptune.r*AU_LIGHT_S)], ['Longitude seen from Earth', ((e.lon + 180) % 360).toFixed(1) + '°'], ['Solar cycle', '25, past its 2024 peak']];
+  }
+  if (T.kind === 'region') return T.now ? T.now() : [];
+  if (!T.pos) return [['Position', 'not launched yet']];
+  const rows = [['From the Sun', fmtAU(T.r)], ['', fmtKm(T.r)]];
+  if (T.kind === 'craft'){ rows.push(['From Earth', fmtAU(distEarth(T))], ['Radio signals take', fmtLight(distEarth(T)*AU_LIGHT_S)], ['Longitude', T.lon.toFixed(1) + '°']); return rows; }
+  rows.push(['Sunlight takes', fmtLight(T.r*AU_LIGHT_S)], ['From Earth', T.id === 'earth' ? '—' : fmtAU(distEarth(T))], ['Longitude', T.lon.toFixed(1) + '°'], ['Speed around the Sun', speedOf(T).toFixed(1) + ' km/s']);
+  if (T.kind === 'planet') rows.push(['Eccentricity', T.ecc.toFixed(4)], ['Tilt of orbit', T.inc.toFixed(2) + '°']);
+  if (T.kind === 'comet'){ const a = activity(T); rows.push(['Tail', a > .6 ? 'bright, close to the Sun' : a > .05 ? 'starting to grow' : 'none, too far from the Sun']); }
+  return rows;
+}
+function fillCard(id){
+  const T = BY[id], pi = stepSeq(id, -1), ni = stepSeq(id, 1);
+  $('c-prev').textContent = '← ' + BY[pi].name; $('c-prev').onclick = () => focus(pi);
+  $('c-next').textContent = BY[ni].name + ' →'; $('c-next').onclick = () => focus(ni);
+  $('c-no').textContent = T.kind === 'planet' ? `Plate ${T.num} · ${T.ord} from the Sun` : T.kind === 'dwarf' ? (T.candidate ? 'Candidate dwarf planet' : 'Dwarf planet') : T.plate;
+  $('c-name').textContent = T.title || T.name;
+  $('c-line').textContent = T.line;
+  $('c-kind').textContent = T.head || KIND_HEAD[T.kind];
+  const now = nowRows(T);
+  $('c-when').hidden = $('c-now').hidden = !now.length;
+  $('c-when').textContent = live ? 'Tonight' : 'On ' + fmtDate(JD);
+  $('c-now').innerHTML = dl(now); $('c-const').innerHTML = dl(T.facts);
+}
+$('c-close').onclick = unfocus;
+
+/* ---------- controls ---------- */
+function setMode(m){
+  if (m === state.mode) return;
+  state.mode = m; zAnim = null;
+  $('m-compact').setAttribute('aria-pressed', m === 'compact');
+  $('m-true').setAttribute('aria-pressed', m === 'true');
+  tween(state, 't', m === 'true' ? 1 : 0, 1300);
+  home = { x: 0, y: 0, z: 1 };
+  if (!state.focus){ tween(cam, 'x', 0, 1100); tween(cam, 'y', 0, 1100); tween(cam, 'z', 1, 1100); }
+  else { cam.x = 0; cam.y = 0; cam.z = 1; tween(adj, 'x', 0, 900); tween(adj, 'y', 0, 900); tween(adj, 'k', 1, 900); }
+  lastNote = '';
+}
+$('m-compact').onclick = () => setMode('compact');
+$('m-true').onclick = () => setMode('true');
+$('z-in').onclick = () => zoomBy(1.8, ...zoomAnchor());
+$('z-out').onclick = () => zoomBy(1/1.8, ...zoomAnchor());
+function resetView(){
+  zAnim = null;
+  if (state.focus && !state.leaving){ tween(adj, 'x', 0, 700); tween(adj, 'y', 0, 700); tween(adj, 'k', 1, 700); }
+  else { tween(cam, 'x', 0, 700); tween(cam, 'y', 0, 700); tween(cam, 'z', 1, 700); }
+}
+$('z-reset').onclick = resetView;
+document.querySelectorAll('[data-layer]').forEach(btn => btn.addEventListener('click', () => {
+  const k = btn.dataset.layer; layers[k] = !layers[k]; btn.setAttribute('aria-pressed', layers[k]); dirty = true;
+}));
+
+let lastNote = '';
+function updateScaleNote(z){
+  let note;
+  const T = state.focus && !state.leaving && BY[state.focus], lens = T && lensOf(T);
+  if (state.t > .5){
+    const px = 12742 / AU_KM * kTrue * z;
+    note = `True scale: every body sits at its real distance from the Sun. At this zoom Earth would be ${px < .001 ? px.toExponential(1) : px.toFixed(4)} px wide, so every world is drawn far larger than life.`;
+  } else if (lens && lens.w > .5) note = T.kind === 'craft' ? `Close-up scale: distances are rebalanced so ${T.name}'s whole route, from the planets out past the heliopause, fits. Directions stay true.`
+    : `Close-up scale: distances around ${T.ref} are stretched so it can be seen, and squeezed elsewhere. Directions stay true.`;
+  else note = 'Compact scale: distances are squeezed so everything from Mercury to the Oort cloud fits, keeping their order. Directions are true.';
+  if (note !== lastNote){ lastNote = note; $('scale-note').textContent = note; }
+}
+
+function hit(x, y){
+  for (let k = hot.length - 1; k >= 0; k--){ const h = hot[k]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h.id; }
+  let best = null, bd = Infinity;
+  for (const id in screenOf){ const sp = screenOf[id], d = Math.hypot(x - sp.x, y - sp.y); if (sp.r > .3 && d < sp.ext + 9 && d < bd){ bd = d; best = id; } }
+  if (best || !lastSun) return best;
+  setLens();
+  const dx = x - lastSun[0], dy = y - lastSun[1], d = Math.hypot(dx, dy), th = Math.atan2(-dy, dx), s = r => mapR(r)*lastZ;
+  const within = (a, b) => { const pad = Math.max(0, (12 - (b - a))/2); return d >= a - pad && d <= b + pad; };
+  if (regionOn('trojans')){
+    const jl = BY.jupiter.lon*DEG;
+    for (const off of [60, -60]){ const da = Math.atan2(Math.sin(th - jl - off*DEG), Math.cos(th - jl - off*DEG)); if (Math.abs(da) < 30*DEG && within(s(4.75), s(5.65))) return 'trojans'; }
+  }
+  if (regionOn('belt') && within(s(2.06), s(3.27))) return 'belt';
+  if (regionOn('kuiper') && within(s(30), s(50))) return 'kuiper';
+  if (regionOn('helio')){ const k = hshape(th); if (within(s(TS_AU*k), s(HP_AU*k))) return 'helio'; }
+  if (oortA > .15 && within(s(1000), s(100000))) return 'oort';
+  return null;
+}
+const pts = new Map();
+let drag = null, pinch = null, tapTimer = 0, lastTap = null;
+canvas.addEventListener('pointerdown', e => {
+  pts.set(e.pointerId, [e.offsetX, e.offsetY]); engage(true);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  stopCam();
+  if (pts.size === 1) drag = { x: e.offsetX, y: e.offsetY, moved: false };
+  else if (pts.size === 2){ pinch = null; if (drag) drag.moved = true; }
+});
+canvas.addEventListener('pointermove', e => {
+  const p = [e.offsetX, e.offsetY];
+  if (pts.has(e.pointerId)){
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, p);
+    if (pts.size === 2){
+      // two fingers: pinch to zoom and slide to move, together
+      const [a, b] = [...pts.values()], mid = [(a[0] + b[0])/2, (a[1] + b[1])/2], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch){ zoomAt(pinch.mid[0], pinch.mid[1], effCam().z*d/Math.max(1, pinch.d)); panBy(mid[0] - pinch.mid[0], mid[1] - pinch.mid[1]); }
+      pinch = { mid, d };
+    } else if (pts.size === 1 && drag){
+      if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) > 4){ drag.moved = true; canvas.classList.add('dragging'); }
+      if (drag.moved) panBy(p[0] - prev[0], p[1] - prev[1]);
+    }
+  } else {
+    const h = hit(p[0], p[1]);
+    if (h !== state.hover){ state.hover = h; canvas.classList.toggle('over', !!h); dirty = true; }
+  }
+});
+// a tap opens what it lands on; a tap on empty paper closes the close-up, unless a second tap makes it a double-tap zoom
+function onTap(x, y){
+  const now = performance.now(), dbl = lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 24;
+  lastTap = dbl ? null : { x, y, t: now };
+  if (dbl){ clearTimeout(tapTimer); zoomBy(2, x, y); return; }
+  const h = hit(x, y);
+  if (h){ focus(h); return; }
+  if (state.focus && !state.leaving){ clearTimeout(tapTimer); tapTimer = setTimeout(unfocus, 300); }
+}
+const endPointer = e => {
+  const wasTap = drag && !drag.moved && e.type === 'pointerup' && pts.size === 1;
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (wasTap) onTap(e.offsetX, e.offsetY);
+  if (pts.size === 0){ drag = null; canvas.classList.remove('dragging'); }
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => { if (state.hover){ state.hover = null; canvas.classList.remove('over'); dirty = true; } });
+// Scrolling over the map zooms it (a trackpad pinch arrives as ctrl+wheel). A page scroll that slides the map under the pointer keeps scrolling the page.
+let pageWheel = 0, engaged = false, hintTimer = 0;
+const engage = on => { engaged = on; stage.classList.toggle('engaged', on || !!state.focus); };
+function hint(){ const h = $('hint'); h.classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.remove('on'), 1400); }
+window.addEventListener('wheel', e => { if (e.target !== canvas) pageWheel = performance.now(); }, { passive: true, capture: true });
+document.addEventListener('pointerdown', e => { if (!stage.contains(e.target)) engage(false); }, true);
+canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') engage(false); });
+canvas.addEventListener('wheel', e => {
+  const now = performance.now(), zoomKey = e.ctrlKey || e.metaKey;
+  if (!zoomKey){
+    const latched = now - pageWheel < 350;
+    if (latched || !(engaged || (state.focus && !state.leaving))){ if (!latched) hint(); pageWheel = now; return; }
+  }
+  e.preventDefault(); stopTweens(cam); stopTweens(adj);
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1, dx = e.deltaX*unit, dy = e.deltaY*unit;
+  if (Math.abs(dx) > Math.abs(dy) && !e.ctrlKey){ panBy(-dx, 0); return; }
+  zoomBy(Math.exp(-clamp(dy, -240, 240)*(e.ctrlKey ? .012 : .0024)), e.offsetX, e.offsetY);
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input, select, textarea')) return;
+  if (e.key === '+' || e.key === '='){ zoomBy(1.8, ...zoomAnchor()); return; }
+  if (e.key === '-' || e.key === '_'){ zoomBy(1/1.8, ...zoomAnchor()); return; }
+  if (e.key === '0'){ resetView(); return; }
+  if (!state.focus || state.leaving) return;
+  if (e.key === 'Escape') unfocus();
+  else if (e.key === 'ArrowRight') focus(stepSeq(state.focus, 1));
+  else if (e.key === 'ArrowLeft') focus(stepSeq(state.focus, -1));
+});
+
+/* ---------- time ---------- */
+const range = $('t-range');
+range.min = JD_MIN; range.max = JD_MAX; range.step = 1;
+function setPlay(dir){
+  state.play = state.play === dir ? 0 : dir;
+  $('t-play').setAttribute('aria-pressed', state.play === 1); $('t-play').textContent = state.play === 1 ? 'Pause ❚❚' : 'Play ▶';
+  $('t-back').setAttribute('aria-pressed', state.play === -1);
+  lastT = 0; updateUI();
+}
+$('t-play').onclick = () => setPlay(1);
+$('t-back').onclick = () => setPlay(-1);
+range.addEventListener('input', () => { JD = +range.value; live = false; compute(JD); dirty = true; updateUI(); });
+$('t-now').onclick = () => { if (state.play) setPlay(state.play); JD = jdOf(new Date()); live = true; compute(JD); dirty = true; updateUI(); };
+
+/* ---------- table, scale and guide ---------- */
+const body = $('ix-body');
+function buildTable(){
+  const groups = [['The Sun', [SUN_BODY]], ['Planets', PLANETS], ['Dwarf planets', DWARFS], ['Comets', COMETS], ['Spacecraft', CRAFT], ['Regions', REGIONS]];
+  body.innerHTML = groups.map(([label, list]) => `<tr class="grp"><th colspan="6" scope="colgroup" style="display:table-cell">${label}</th></tr>` + list.map(b =>
+    `<tr data-id="${b.id}"><td class="no${b.kind === 'planet' || b.kind === 'sun' ? '' : ' code'}">${b.num || b.code || ''}</td><td class="nm"><button type="button"><span class="sw${b.kind === 'region' ? ' band' : ''}" style="background:var(--${b.base || b.swatch || 'paper'})"></span>${b.name}</button></td><td data-k="sun"></td><td class="opt" data-k="earth"></td><td class="opt" data-k="lon"></td><td data-k="light"></td></tr>`).join('')).join('');
+  body.querySelectorAll('tr[data-id]').forEach(tr => tr.addEventListener('click', () => { focus(tr.dataset.id); toStage(); }));
+}
+function toStage(){
+  const b = stage.getBoundingClientRect();
+  if (b.top < 0 || b.bottom > innerHeight) stage.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+}
+function updateTable(){
+  body.querySelectorAll('tr[data-id]').forEach(tr => {
+    const b = BY[tr.dataset.id], set = (k, v) => { tr.querySelector(`[data-k="${k}"]`).textContent = v; };
+    if (b.kind === 'sun'){ set('sun', '—'); set('earth', fmtAU(BY.earth.r)); set('lon', '—'); set('light', '—'); return; }
+    if (b.kind === 'region'){ set('sun', b.range); set('earth', '—'); set('lon', '—'); set('light', b.light); return; }
+    if (!b.pos){ ['sun', 'earth', 'lon', 'light'].forEach(k => set(k, '—')); return; }
+    set('sun', fmtAU(b.r)); set('earth', b.id === 'earth' ? '—' : fmtAU(distEarth(b)));
+    set('lon', b.lon.toFixed(1) + '°'); set('light', fmtLight(b.r*AU_LIGHT_S));
+  });
+}
+function updateUI(){
+  const d = fmtDate(JD);
+  range.value = JD; $('t-date').textContent = live ? d + ' · now' : d;
+  $('strap').textContent = live ? 'The solar system tonight' : 'The solar system on ' + d;
+  $('ix-h').textContent = live ? "Tonight's positions" : 'Positions on ' + d;
+  if (live){
+    const parts = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' }).formatToParts(new Date());
+    const get = t => (parts.find(q => q.type === t) || {}).value || '';
+    $('stamp').textContent = [get('weekday'), get('day'), get('month'), get('year'), `${get('hour')}:${get('minute')} ${get('timeZoneName')}`].join(' · ');
+  } else $('stamp').textContent = d.split(' ').join(' · ');
+  canvas.setAttribute('aria-label', `Top-down map of the solar system on ${d}`);
+  updateTable();
+  if (state.focus && !state.leaving) fillCard(state.focus);
+}
+function buildLadder(){
+  const VW = 1000, x0 = 30, x1 = 975, lmin = -1, lmax = Math.log10(400000);
+  const X = au => x0 + (Math.log10(au) - lmin) / (lmax - lmin) * (x1 - x0);
+  const marks = [
+    [0.387, 'Mercury', 'paper-deep'], [0.723, 'Venus', 'sun'], [1, 'Earth', 'sea'], [1.524, 'Mars', 'coral'], [2.6, 'Asteroid belt', null], [5.2, 'Jupiter', 'orange'], [9.54, 'Saturn', 'sun'],
+    [19.19, 'Uranus', 'sea-pale'], [30.07, 'Neptune', 'sea-deep'], [39.5, 'Pluto', 'sun-deep'], [67.9, 'Eris', 'paper'], [120, 'Heliopause', 'coral'],
+    [BY.voyager1.r || 172, 'Voyager 1', 'paper'], [10000, 'Oort cloud', null], [63241, '1 light-year', null], [268000, 'Proxima Centauri', 'sun'],
+  ];
+  const ends = [], placed = [];
+  for (const [au, lab, col] of marks){
+    const x = X(au), w = lab.length*6.4 + 8, end = x + w > x1 + 20;
+    const left = end ? x - w + 2 : x - 2, right = end ? x + 2 : x + w;
+    let lvl = 0; while (ends[lvl] !== undefined && ends[lvl] > left) lvl++;
+    ends[lvl] = right; placed.push({ x, lab, col, lvl, end });
+  }
+  const axis = 44 + (ends.length - 1)*19, ly = axis + 58, VH = ly + 34;
+  let s = `<svg class="lad" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Logarithmic scale of distances from the Sun, from Mercury out to the nearest star">`;
+  for (const [a, b] of [[2.06, 3.27], [30, 50], [1000, 100000]]) s += `<rect class="band" x="${X(a).toFixed(1)}" y="${axis - 7}" width="${(X(b) - X(a)).toFixed(1)}" height="14"/>`;
+  s += `<line class="ln" x1="${x0}" x2="${x1}" y1="${axis}" y2="${axis}"/>`;
+  for (let p = -1; p <= 5; p++){ const x = X(Math.pow(10, p)); s += `<line class="ln" x1="${x}" x2="${x}" y1="${axis - 4}" y2="${axis + 10}"/><text x="${x}" y="${axis + 24}" text-anchor="middle">${Math.pow(10, p).toLocaleString('en-US')} AU</text>`; }
+  s += `<line class="dash" x1="${x0}" x2="${x1}" y1="${ly}" y2="${ly}"/><text class="cap soft" x="${x0}" y="${ly - 9}">LIGHT TAKES</text>`;
+  for (const [au, lab] of [[0.1202, '1 minute'], [7.214, '1 hour'], [173.14, '1 day'], [1212, '1 week'], [63241, '1 year']]){ const x = X(au); s += `<line class="ln" x1="${x}" x2="${x}" y1="${ly - 4}" y2="${ly + 4}"/><text x="${x}" y="${ly + 18}" text-anchor="middle" class="soft">${lab}</text>`; }
+  for (const { x, col, lvl } of placed){
+    s += `<line class="ln" x1="${x}" x2="${x}" y1="${axis}" y2="${axis - 18 - lvl*19}"/>`;
+    if (col) s += `<circle class="dot" cx="${x}" cy="${axis}" r="5" style="fill:var(--${col})"/>`;
+  }
+  for (const { x, lab, lvl, end } of placed) s += `<text x="${end ? x + 2 : x - 2}" y="${axis - 22 - lvl*19}"${end ? ' text-anchor="end"' : ''}>${lab}</text>`;
+  s += '</svg>';
+  $('ladder').innerHTML = s;
+}
+document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => { focus(b.dataset.show); toStage(); }));
+
+/* ---------- start ---------- */
+initCraft();
+compute(JD);
+makeDots();
+buildTable();
+buildLadder();
+updateUI();
+setInterval(() => { if (live){ JD = jdOf(new Date()); compute(JD); dirty = true; updateUI(); } }, 60000);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { resize(); });
+tween(state, 'draw', 1, 1900, () => {
+  const id = (location.hash || '').slice(1).toLowerCase();
+  if (BY[id]) focus(id);
+});
+requestAnimationFrame(loop);
+})();
+</script>
